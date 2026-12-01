@@ -1,0 +1,8 @@
+# Acquisition and verification
+
+- **Estimate size first** (`tools/e01_size_sample`): compression varies hugely with content; check free space with a margin before starting.
+- **Acquire** with `ewfacquire` to EnCase 6 format, deflate, SHA-256 (+ MD5 stored), segment size chosen for the target filesystem. Run a watchdog on the process's read progress (`tools/ewf_watchdog`) so a stalled USB bridge is noticed.
+- **Interrupted acquisitions:** a drive that dropped off the bus mid-image was completed in pieces (offset acquisitions). Each piece was verified by `ewfverify` where possible, otherwise by a **range export with every chunk checksummed and zero read errors**; the overlap between pieces was proven to be identical (or all zeros) before relying on it.
+- **Verify** with `ewfverify` after acquisition; record stored vs computed hashes. Before deleting any image later, verify again: re-hash every segment against the segment hash list made at acquisition (`sha256sum -c`), or `ewfverify` again where no segment list exists.
+- **Test the tools on synthetic or scratch images first** (resume behaviour, offset acquisition, whether `ewfexport`/`ewfverify` detect a flipped byte). Make those test images synthetic; images cut from evidence become case data that must be tracked and deleted.
+- **Retention:** when an image is deleted, keep a retained set (notes, reports, manifests, results) with a SHA-256 manifest made *before* anything is compressed or deleted, compress large text with a round-trip hash check, back it up, verify the backup **from the destination**, and log every deleted file (path, size, hash).

@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.E0?
+*.E[0-9A-Z][0-9A-Z]
+*.raw
+*.img
+*.hve
+*.7z
