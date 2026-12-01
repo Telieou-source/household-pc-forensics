@@ -170,5 +170,56 @@ All images were deleted after the reports were issued; a small retained set (not
 8. **Separate clocks** on each machine; #001's clock failed after 2012-05-17.
 9. **The adware carrier installer was not recovered**; the #003 604 GB data blob is undecoded (likely antivirus/web-reputation data).
 
+## 9. Public context [P]
+
+This section is background from public sources, labelled **[P]**. It is not evidence from these drives. Each figure was checked against the cited page on 2026-12-01; figures no reachable source confirmed were left out. Case links are marked **[E]** or **[I]** as in the rest of the report.
+
+**DNSChanger and Operation Ghost Click**
+
+- **Who and how [P]:** an Estonian group working through Rove Digital, a company based in Tartu, ran DNSChanger from 2007 until 2011. Infected PCs were pointed at rogue DNS servers, which hijacked clicks and replaced adverts; the group earned at least $14 million [S2]. More than 4 million computers were infected [S2], in about 100 countries [S4], about 500,000 of them in the US [S5] (CSO's 2012 figure was at least 568,000 [S6]).
+- **Rogue servers [P]:** the FBI's list of rogue DNS servers includes 85.255.112.0–85.255.127.255, i.e. 85.255.112.0/20 [S1].
+- **Routers [P]:** the FBI warned that DNSChanger also tried to log in to home routers with common default usernames and passwords and, if it succeeded, changed the DNS servers the router hands out, affecting every computer on the network [S1].
+- **Takedown [P]:** the FBI announced Operation Ghost Click on 2011-11-09 [S3]. Data centers in New York City and Chicago were raided and more than 100 command servers taken down [S2]. Court-appointed clean replacement DNS servers were planned for 120 days [S2] ("four months" in the FBI guidance [S1]); a judge then moved the shutdown from 2012-03-08 to 2012-07-09 [S6].
+- **Sentence [P]:** the leader, Vladimir Tsastsin, pleaded guilty in July 2015 and was sentenced in April 2016 to 87 months in prison [S4][S5].
+- **Case link:**
+  - The two rogue DNS servers recorded on #001 (85.255.115.68 and 85.255.112.171) lie inside the FBI-listed range. **[E]**
+  - The router was handing out normal DNS by 2011-07-04, about four months before the takedown was announced, so the household's fix did not depend on the takedown or the clean servers. **[I]**
+  - The Fraudpack component carved from #001 carries a dictionary of default router credentials. That matches the router behaviour the FBI describes, but no artifact ties its execution to the router change. **[I]**
+
+**Vobfus/VBNA and Beebone (Changeup)**
+
+- **How it works [P]:** Vobfus spreads by copying itself and an `autorun.inf` to removable drives and network shares (including mapped drives) and starts from a registry Run key. Once on a PC it downloads Beebone, a downloader that fetches further malware, including fresh Vobfus variants, and joins the PC to a botnet [S7]. A US DHS advisory gives Vobfus, Beebone and Changeup as names for the same threat [S8].
+- **Takedown [P]:** the Beebone botnet was taken down in April 2015 by Dutch police, Europol's EC3, the FBI and other agencies, with security firms. The domain names used to control it were seized and sinkholed [S8].
+- **Case link:**
+  - The #001 worm ("buebud", Kaspersky `Worm.Win32.VBNA.iwz`) is this family; its oldest copy on #001 is dated 2009-11-29. **[E]**
+  - **Beebone/Changeup search (2026-12-01):** all 737 files of the retained #001 set (AV logs and names, Prefetch, carved-file lists, timelines, hibernation strings; ASCII and UTF-16LE, including inside compressed files) were searched for "beebone" and "changeup": **0 hits**. The control term "vbna" was found in 11 files. **[E]**
+  - So there is no record that the second stage ran on #001. It is not excluded, because the images are deleted and the retained results were not built to look for it. **[I]**
+
+**Intel `iqvw64e.sys` (#002, §4.7)**
+
+- **Vulnerability [P]:** CVE-2015-2291 covers `IQVW32.sys` and `IQVW64.sys` before version 1.3.1.0 in Intel's Ethernet diagnostics driver: a local user can crash the system or possibly run code with kernel privileges through crafted IOCTL calls (CVSS 3.1: 7.8) [S9]. CISA added it to the Known Exploited Vulnerabilities catalog on 2023-02-10 [S9].
+- **Abuse [P]:** in January 2023 CrowdStrike reported that Scattered Spider tried to use this CVE in the Intel Ethernet diagnostics driver to load a malicious kernel driver and blind endpoint security software [S10].
+- **Blocklist [P]:** Microsoft's vulnerable driver blocklist blocks `iQVW64.SYS` versions 0.0.0.0–1.4.0.21 signed through Intel's and COMODO's certificate chains. Since the Windows 11 2022 update the blocklist is on by default [S11].
+- **Case link:**
+  - The #002 file is `iqvw64e.sys` with internal name `iQVW64.SYS`, version 1.03.1.0, signed through Intel External Basic Policy CA. **[E]**
+  - 1.03.1.0 is the first version NVD treats as fixed, so on NVD's wording this file is **outside** CVE-2015-2291's affected range, and the CVE link is not shown. It does fall inside Microsoft's blocklist range and signer, so Windows would refuse to load it where the blocklist is enforced. **[I]**
+  - **Case action, current Windows 11 PC (owner check):** no `iqvw64e`/"Nal Service" driver is present (Win32_SystemDriver query: empty), and the Microsoft Vulnerable Driver Blocklist is on (`VulnerableDriverBlocklistEnable = 1`). **[T]**
+
+**Sources**
+
+| | Source | Used for |
+|---|---|---|
+| S1 | FBI, "DNSChanger Malware": https://www.fbi.gov/file-repository/dns-changer-malware.pdf | Rogue DNS ranges, router behaviour, four-month clean servers |
+| S2 | SecurityWeek, 2011-11-10: https://www.securityweek.com/authorities-disrupt-massive-botnet-international-cybercrime-bust/ | Rove Digital, Tartu, 2007–2011, $14M, >4M PCs, NYC/Chicago raids, >100 servers, 120 days |
+| S3 | Spamhaus, 2011-11-09: https://submit.spamhaus.org/resources/targeting-rove-digital-operation-ghost-click/ | Announcement date 2011-11-09 |
+| S4 | GovInfoSecurity, 2016-04-28: https://www.govinfosecurity.com/click-fraud-kingpin-receives-7-year-sentence-a-9072 | About 100 countries, plea July 2015, 87 months |
+| S5 | Network World, 2016-04-28: https://www.networkworld.com/article/950952/estonian-man-gets-over-7-years-in-prison-for-role-in-global-dns-hijacking-botnet-2.html | About 500,000 in the US; sentenced April 2016 |
+| S6 | CSO, 2012-04-24: https://www.csoonline.com/article/535714/malware-cybercrime-fbi-safety-net-servers-come-with-expiration-date.html | Clean servers extended from 2012-03-08 to 2012-07-09; ≥568,000 in the US |
+| S7 | SecurityWeek, 2013-07-02: https://www.securityweek.com/malware-duo-tag-teams-systems-persistent-infection/ | Vobfus spreading and the Vobfus/Beebone cycle |
+| S8 | Security Affairs, 2015-04-09: https://securityaffairs.com/35839/cyber-crime/beebone-botnet-take-down.html | Beebone takedown, agencies, Changeup alias |
+| S9 | NVD, CVE-2015-2291: https://nvd.nist.gov/vuln/detail/CVE-2015-2291 (read through the NVD API) | Affected versions, impact, CVSS, CISA KEV date |
+| S10 | CrowdStrike, 2023-01-10: https://www.crowdstrike.com/blog/scattered-spider-attempts-to-avoid-detection-with-bring-your-own-vulnerable-driver-tactic/ | Scattered Spider abuse |
+| S11 | Microsoft, "Microsoft recommended driver block rules": https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/design/microsoft-recommended-driver-block-rules and its blocklist download (https://aka.ms/VulnerableDriverBlockList, policy 10.0.29545.0) | iQVW64.SYS rule; on by default since Windows 11 2022 |
+
 ---
 *End of report (sanitised copy).*

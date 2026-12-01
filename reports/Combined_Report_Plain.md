@@ -60,5 +60,14 @@ Two days before the desktop was reinstalled, password-recovery tools were downlo
 - Who ran the password tools in January 2012, and on which computer.
 - Some of the desktop's records from 2011 were overwritten by later use, including its user settings and security logs. So "nothing found" there means "nothing found in what survives".
 
+## 8. Public context: what is known about these threats
+
+This part is background from news reports and official notices. It is not something found on the drives. The sources are listed in section 9 of the technical report.
+
+- **The router problem was part of a large known crime.** The bad DNS addresses the router handed out belong to a ring run from Estonia, through a company called Rove Digital, from 2007 to 2011. Its "DNSChanger" malware sent infected computers to the wrong servers so that it could swap adverts and hijack clicks. It made at least $14 million and infected more than 4 million computers in about 100 countries, about half a million of them in the US. The FBI warned that it also tried to log in to home routers that still had the factory password, and changed their settings for the whole household.
+- **The criminals were shut down in November 2011.** Their servers in New York and Chicago were seized, and temporary clean servers ran until July 2012. The ring's leader was sentenced in 2016 to 87 months in prison. The household router had already been put right by July 2011, about four months before the shutdown. The netbook also held a piece of software built to break into routers with factory passwords. That fits what the FBI described, but it cannot be shown that this file is what changed the router.
+- **The USB worm on the netbook is a well-known family.** It spreads by copying itself onto USB sticks and shared drives. Once in, it can download a second program ("Beebone") that brings in more malware and joins the computer to a network of hijacked PCs. That network was taken down by police in Europe and the US in April 2015. A search of all the records kept from the netbook found **no trace of the second program**. That is reassuring, but it does not fully rule it out.
+- **The Intel network driver on the custom desktop.** A security flaw in older copies of this driver can let someone who already has access to the PC take full control of Windows. A criminal group has tried to use it to switch off security software, and Microsoft now blocks the driver. The copy on the old desktop disk is a version the official vulnerability record lists as already fixed, so the flaw is not shown to apply to it. The owner checked the current Windows 11 PC: the driver is not there, and Microsoft's vulnerable-driver block is switched on.
+
 ---
 *End of report (sanitised copy).*
