@@ -47,6 +47,9 @@ def test_kwscan2(d):
     put(b, 100 * MiB + 3, b'regf')                                          # unaligned regf: must be ignored
     put(b, 10 * MiB, b'SQLite format 3\x00')                                # aligned SQLite header
     put(b, 96 * MiB - 6, b'samplekeyword')                                  # straddles the 96 MiB split used below
+    put(b, 20 * MiB, b'ElfFile\x00')                                        # aligned EVTX file header
+    put(b, 20 * MiB + 4096, b'ElfChnk\x00')                                 # aligned EVTX chunk header
+    put(b, 20 * MiB + 8192 + 7, b'ElfChnk\x00')                             # unaligned chunk: counted, not listed
     open(img, 'wb').write(b)
     open(kwf, 'w').write('samplekeyword\nExampleHost\n')
     env = {'KEYWORDS_FILE': kwf}
@@ -61,6 +64,9 @@ def test_kwscan2(d):
     check('kwscan2 aligned regf listed, unaligned ignored', [int(x[0]) for x in regf] == [5 * MiB], regf)
     sigs = rows(os.path.join(d, 'full_sigs.tsv'))
     check('kwscan2 SQLite header at aligned offset', any(int(s[0]) == 10 * MiB and s[1] == 'SQLite' for s in sigs), sigs)
+    evtx = sorted((int(s[0]), s[1]) for s in sigs if s[1].startswith('Elf'))
+    check('kwscan2 EVTX file/chunk headers: aligned listed, unaligned not listed',
+          evtx == [(20 * MiB, 'ElfFile'), (20 * MiB + 4096, 'ElfChnk')], evtx)
     # split run: [0, 96 MiB) + [96 MiB, end) must equal the full run exactly (no loss, no duplicates)
     run([T('kwscan2', 'kwscan2.py'), img, os.path.join(d, 'a'), '0', str(96 * MiB)], env)
     run([T('kwscan2', 'kwscan2.py'), img, os.path.join(d, 'b'), str(96 * MiB)], env)
