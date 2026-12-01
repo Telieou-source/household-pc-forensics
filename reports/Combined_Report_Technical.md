@@ -4,6 +4,7 @@
 |---|---|
 | Scope | Three household computers: #001 netbook, #002 desktop system disk (2 TB), #003 desktop disk (1 TB) |
 | Status | Sanitised public copy of the combined technical report. Names, hostnames, account strings, serials, network identifiers, image hashes and personal testimony are replaced by neutral labels or omitted |
+| References | References such as '#001 §3.1', 'F1' or 'Addendum 1' point to private case reports that are not published. |
 | Labels | Hostnames: NETBOOK-XP / NETBOOK-W7 (#001), DESKTOP-A / DESKTOP-B (#003 before / after a reinstall), DESKTOP-C (#002), HOUSEHOLD-PC-B/C/D (other LAN machines) |
 
 ---
@@ -61,7 +62,7 @@ All images were deleted after the reports were issued; a small retained set (not
 - **USB sticks:** the worm-marked Cruzer U3 SERIAL-6 and Generic Flash Disk SERIAL-10 were connected to DESKTOP-A (2011-03-26 → 2012-01-10). The activator stick SM_USB20 SERIAL-9 (#001, 2010-12-30) was later connected to DESKTOP-B (by 2014-09). **Connection is shown; infection is not.**
 - **Easy Transfer #001 → DESKTOP-A, 2012-01-08** (source SID SID-6 = #001). Its log on #003 is overwritten, so what was transferred is unknown. A second Easy Transfer (cable) followed on 2012-03-01 to DESKTOP-B.
 - **No user-level worm trace on #003** (no random-named executable plus autorun.inf pair; the worm's other file names absent). The user registry hive that would hold MountPoints2 is lost. **Result: neither route is shown to have carried an infection; not excluded.**
-- **#003 as DESKTOP-C's data drive:** #003's "Acer" volume (SERIAL-12) was DESKTOP-C's (then DESKTOP-C-EARLIER-NAME's) F: drive and File History target from 2017-08-31. Kali ISOs were opened from it in 2021. **[E]**
+- **#003 as DESKTOP-C's data drive:** #003's "Acer" volume (SERIAL-12) was DESKTOP-C's (then DESKTOP-C0's) F: drive and File History target from 2017-08-31. Kali ISOs were opened from it in 2021. **[E]**
 
 ### 4.4 DESKTOP-A (#003): what "acting up" was [E]/[I]
 
@@ -82,12 +83,12 @@ All images were deleted after the reports were issued; a small retained set (not
 ### 4.6 The netbook's Windows 7 era and later use (#001) [E]
 
 - **No confirmed malware.** Full ClamAV scan of allocated files: 9 verified false positives and 5 hacktools. Carved files: AV-definition remnants and unverifiable vendor carves.
-- **Owner-installed piracy tools:** a Windows 7 "keygen" (a fake), RemoveWAT and 7Loader (VT 32–39). The GRUB4DOS activator patched the boot sector's loader name from NTLDR to GRLDR (an activator change, not a bootkit). Microsoft Security Essentials was removed on 2010-12-30, about 10 minutes after the activator was copied from a USB stick (18:41 → 18:50:57). (#001 §4; Addendum 1 §6.)
+- **Windows activation-bypass tools:** a Windows 7 "keygen" (a fake), RemoveWAT and 7Loader (VT 32–39). The GRUB4DOS activator patched the boot sector's loader name from NTLDR to GRLDR (an activator change, not a bootkit). Microsoft Security Essentials was removed on 2010-12-30, about 10 minutes after the activator was copied from a USB stick (18:41 → 18:50:57). (#001 §4; Addendum 1 §6.)
 - **Post-2014 session** (clock reset to 2001): the owner's PC HOUSEHOLD-PC-D copied photos and music. Benign.
 
 ### 4.7 DESKTOP-C (#002) [E]/[I]
 
-- **Lineage:** Windows 8.1 Pro installed 2017-08-13 and upgraded through Windows 10 20H2; known as DESKTOP-C-EARLIER-NAME earlier. Last use 2022-03-13, when it was **cloned with Acronis to a Crucial SSD**. That SSD now holds the owner's current Windows 11 install, a later clean install.
+- **Lineage:** Windows 8.1 Pro installed 2017-08-13 and upgraded through Windows 10 20H2; known as DESKTOP-C0 earlier. Last use 2022-03-13, when it was **cloned with Acronis to a Crucial SSD**. That SSD now holds the owner's current Windows 11 install, a later clean install.
 - **No evidence of compromise:** scoped ClamAV scan 0 detections; event logs never cleared; no inbound remote sessions (RealVNC outbound only); hosts and DNS clean; persistence explained as vendor software.
 - **Residual risk:** Intel PROSet's `iqvw64e.sys` ("Nal Service"), Intel-signed, a known-vulnerable driver loaded at boot. No misuse seen.
 - **#002 was never DESKTOP-A's disk** (made 2016-08; no DESKTOP-A or Windows 7 traces). (#002 report; Addendum 2.)
@@ -115,7 +116,7 @@ All images were deleted after the reports were issued; a small retained set (not
 | 2010-08-14 | LAN | HomeGroup "HOMEGROUP-1" created by HOUSEHOLD-PC-C | [E] |
 | ≤ 2010-09-22 → ≥ 2011-01-04 | router | Rogue DHCP DNS on the home LAN | [E] |
 | 2010-09-28 | #001 | Static OpenDNS set; STOPzilla installed | [E] |
-| 2010-12-14 | #001 | Windows 7 installed over XP (activator) | [E] |
+| 2010-12-14 | #001 | Windows 7 installed over XP (activation-bypass tool) | [E] |
 | 2010-12-24 | #003 | Drive manufactured | [E] |
 | 2011-01-21 | #003 | Acer factory image laid down | [E] |
 | 2011-01-04 → 2011-07-04 | router | DHCP DNS corrected in this window | [E] |
@@ -133,7 +134,7 @@ All images were deleted after the reports were issued; a small retained set (not
 | 2014-10 | router | Last sighting of the NETGEAR gateway (DESKTOP-B) | [E] |
 | 2015-06-27/28 | #003 | Avast sandbox VMs; Windows.old files read | [E] |
 | 2016-08 | #002 | Drive manufactured | [E] |
-| 2017-08-13 | #002 | Windows 8.1 installed (DESKTOP-C-EARLIER-NAME, later DESKTOP-C) | [E] |
+| 2017-08-13 | #002 | Windows 8.1 installed (DESKTOP-C0, later DESKTOP-C) | [E] |
 | 2017-08-30/31 | #003 | Last DESKTOP-B record; reformatted as DESKTOP-C's data drive | [E] |
 | 2020-11-25 | #003 | VirtualBox and Kali downloaded (owner) | [E]/[T] |
 | 2022-03-13 | #002 | Cloned to the Crucial SSD; last use | [E] |
@@ -148,7 +149,7 @@ All images were deleted after the reports were issued; a small retained set (not
 | Fraudpack DLL SHA-256 | `e44f578fbcef49618186ae943bebaddc2184a50db3143e3d5d8401886d28447c` | #001 |
 | Rogue DNS | 85.255.115.68, 85.255.112.171 (85.255.112.0/20) | #001 |
 | Adware | BHO {513ECFF3-C9D8-421E-B216-7C9D594942EE}; Chrome extensions `bafifnlhnfejjknohcgdigahkgppeole`, `jabhfkkjljmmfigaojpghoefhbbcofac` | #003 |
-| Adware installers SHA-256 | finalmediaplayer_919 `f754161e…8d59`; videora `1ccd3f7e…a516`; FCTBSetup `4ecb952c…d8eb` | #003 |
+| Adware installers SHA-256 | finalmediaplayer_919 `f754161eef0e5414cb3fe4fa923a8bb65a5e9bf4ff064292978869185cab8d59`; videora `1ccd3f7e5b80153d15727b4c1982ffb8ef122b68cd92fb739ef7ae2f50aca516`; FCTBSetup `4ecb952cfd1546b5807a75e109633ba4114a7e24af299817fdcd99ef2dfdd8eb` | #003 |
 
 ## 8. Limitations
 

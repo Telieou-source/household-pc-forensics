@@ -13,6 +13,15 @@ WSL2 (Kali) and no hardware write-blocker. Published as a worked example; all pe
 
 Run the tests: `python3 -I tests/run_tests.py` (needs about 300 MB of temporary disk space).
 
+## Requirements
+- Python 3.8+
+- libewf (`ewfmount`)
+- The Sleuth Kit
+- ntfs-3g
+- ClamAV
+
+Use only on systems and media you own or are authorised to examine.
+
 ## Ground rules used throughout
 - Evidence is opened read-only (`O_RDONLY`, read-only loop devices, `ro,norecover` mounts); tools never write to the source.
 - Every long job prints an explicit `DONE` line with totals; no silent caps on hit counts.

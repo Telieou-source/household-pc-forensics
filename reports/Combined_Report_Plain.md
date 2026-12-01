@@ -3,6 +3,8 @@
 **Covers:** three household computers: a netbook (#001), a custom desktop's 2 TB disk (#002) and a desktop's 1 TB disk (#003)
 **Who this is for:** a reader without a technical background. This is a sanitised public copy: names, computer names, account details, serial numbers and network details are replaced by neutral labels.
 
+References such as '#001 §3.1', 'F1' or 'Addendum 1' point to private case reports that are not published.
+
 ---
 
 ## 1. What was examined, and how
@@ -25,12 +27,12 @@ The aim was to answer: was anything hacked or infected, when, how, and did probl
 | Computer | Period | What it was |
 |---|---|---|
 | Netbook (#001) | about 2008 → Dec 2010 | Windows XP (worm infection 2009–2010) |
-| | Dec 2010 → May 2012 | Windows 7 (installed with an unlicensed "activator") |
+| | Dec 2010 → May 2012 | Windows 7 (activated with an activation-bypass tool) |
 | | after 2014 | one brief use to copy photos and music |
 | Acer desktop disk (#003) | Mar 2011 → Jan 2012 | **DESKTOP-A**, the owner's main desktop (adware problems) |
 | | Jan 2012 → Aug 2017 | reinstalled as **DESKTOP-B** (no infections found) |
 | | Aug 2017 → Mar 2022 | storage and backup drive for DESKTOP-C |
-| DESKTOP-C disk (#002) | Aug 2017 → Mar 2022 | the owner's custom-built desktop (also named DESKTOP-C-EARLIER-NAME earlier); copied to a new SSD in March 2022 |
+| DESKTOP-C disk (#002) | Aug 2017 → Mar 2022 | the owner's custom-built desktop (also named DESKTOP-C0 earlier); copied to a new SSD in March 2022 |
 
 ## 4. The router, in more detail
 
@@ -47,7 +49,7 @@ Two days before the desktop was reinstalled, password-recovery tools were downlo
 ## 6. Other things worth knowing
 
 - **Junk software:** several free media players and toolbars installed on the desktop in 2011 came with advertising software (three of them are flagged by 26–49 antivirus engines). A "DLL fixer" program on the netbook is classed as unwanted software.
-- **Unlicensed software on the netbook:** the Windows 7 activator and a fake "keygen" were found; these are flagged by antivirus programs. One of them changed a startup file in a harmless way.
+- **Activation-bypass tools on the netbook:** a Windows 7 activator and a fake "keygen" were found; these are flagged by antivirus programs. One of them changed a startup file in a harmless way.
 - **Other computers on the home network** (two other household PCs) appear only as ordinary home-network traffic (browsing shared folders and media). Nothing suggests they were used to break in.
 
 ## 7. What could not be determined
