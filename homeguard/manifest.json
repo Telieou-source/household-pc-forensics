@@ -1,0 +1,55 @@
+{
+  "manifest_version": "0.3",
+  "name": "homeguard",
+  "display_name": "HomeGuard",
+  "version": "0.3.0",
+  "description": "Security check for this computer. On Windows, fixes you approve one at a time.",
+  "author": {
+    "name": "Telieou-source",
+    "url": "https://github.com/Telieou-source"
+  },
+  "license": "MIT",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.js"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "security_check",
+      "description": "Read-only security check"
+    },
+    {
+      "name": "get_details",
+      "description": "Full list behind a finding"
+    },
+    {
+      "name": "save_baseline",
+      "description": "Remember the current state as normal"
+    },
+    {
+      "name": "whats_changed",
+      "description": "Compare with the saved state"
+    },
+    {
+      "name": "request_fix",
+      "description": "Ask you to approve one fix"
+    },
+    {
+      "name": "fix_status",
+      "description": "Outcome of fixes, and undo"
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "win32",
+      "darwin",
+      "linux"
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+<title>HomeGuard</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="wrap">
+  <div class="top"><div><h1>HomeGuard</h1><p id="sub" class="mut">Security settings not checked yet.</p></div>
+  <button id="check" class="main">Check this computer</button></div>
+  <nav role="tablist" id="tabs">
+    <button role="tab" data-t="dashboard">Dashboard</button><button role="tab" data-t="findings">Findings</button><button role="tab" data-t="changes">What changed</button><button role="tab" data-t="details">All details</button><button role="tab" data-t="fixes">Fixes</button>
+  </nav></div></header>
+<main class="wrap"><div id="msg" role="status" aria-live="polite"></div>
+  <section id="dashboard">
+    <div class="bar"><span id="state" class="mut">Starting the monitor…</span><span class="sp"></span>
+      <label>Show <select id="range"><option value="5">last 5 minutes</option><option value="15" selected>last 15 minutes</option><option value="60">last hour</option></select></label>
+      <button id="pause">Pause</button></div>
+    <div id="tiles"></div>
+    <div class="grid two">
+      <div class="panel"><div class="ph"><h2>Network traffic</h2><div class="legend"><span><i class="k down"></i>Download</span><span><i class="k up"></i>Upload</span></div></div>
+        <div id="chart"></div><details class="plain"><summary>Show as a table</summary><div class="scroll" id="chartTable"></div></details></div>
+      <div class="panel"><div class="ph"><h2>Alerts</h2><button id="clear" class="small">Clear monitor</button></div><div id="alerts"></div></div>
+    </div>
+    <div class="grid three">
+      <div class="panel"><h2>Most active programs</h2><p class="mut">New connections since monitoring started</p><div id="programs"></div></div>
+      <div class="panel"><h2>Top destinations</h2><p class="mut">New connections since monitoring started</p><div id="destinations"></div></div>
+      <div class="panel"><h2>Top remote ports</h2><p class="mut">New connections since monitoring started</p><div id="ports"></div></div>
+    </div>
+    <div class="panel"><div class="ph"><h2>Live connections</h2><input id="filter" type="search" placeholder="Filter by program, address or port" aria-label="Filter connections"></div><div class="scroll tall" id="live"></div></div>
+    <div class="panel"><h2>Open ports on this computer</h2><p class="mut">Programs that accept connections from other devices.</p><div class="scroll" id="open"></div></div>
+    <p class="mut">HomeGuard looks at connections every 5 seconds, so very short ones can be missed. It sees which program talks to where, not what is sent. History is kept only while the app is open.</p>
+  </section>
+  <section id="findings" class="narrow" hidden></section><section id="changes" class="narrow" hidden></section><section id="details" class="narrow" hidden></section><section id="fixes" class="narrow" hidden></section></main>
+<div id="tip" hidden></div>
+<script src="renderer.js"></script><script src="dashboard.js"></script></body></html>
