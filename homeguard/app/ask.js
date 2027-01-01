@@ -18,6 +18,6 @@
   $('askOpen').onclick = () => copy().then(() => call('open_link', 'claude')).then(() => { $('askDone').textContent = 'Copied. Paste it into Claude with Ctrl+V (Cmd+V on a Mac).'; }).catch((e) => { $('askDone').textContent = e.message; });
   $('askClose').onclick = () => dlg.close();
   window.hgAsk = open;
-  // Two small buttons for one alert.
-  window.hgAskButtons = (parent, a) => { const d = el(parent, 'div', null, 'acts'); const c = el(d, 'button', 'Copy', 'small'); c.onclick = () => open([a], false); const q = el(d, 'button', 'Ask AI', 'small'); q.onclick = () => open([a], true); for (const b of [c, q]) b.setAttribute('aria-label', `${b.textContent}: ${a.title}`); };
+  // The small buttons for one alert.
+  window.hgAskButtons = (parent, a) => { const d = el(parent, 'div', null, 'acts'); const c = el(d, 'button', 'Copy', 'small'); c.onclick = () => open([a], false); const q = el(d, 'button', 'Ask AI', 'small'); q.onclick = () => open([a], true); const list = [c, q]; if (a.scopes) { const x = el(d, 'button', 'Expected', 'small'); x.onclick = () => window.hgExpect(a); list.push(x); } for (const b of list) b.setAttribute('aria-label', `${b.textContent}: ${a.title}`); };
 })();

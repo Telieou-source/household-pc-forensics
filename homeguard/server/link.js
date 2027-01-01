@@ -49,7 +49,8 @@ function fetchOnce({ host, port, key }) {
 // Everything received is reduced to known fields, types and sizes.
 const S = (v, n = 300) => (v == null ? null : String(v).slice(0, n)); const N = (v) => (Number.isFinite(v) ? v : null); const L = (v, n) => (Array.isArray(v) ? v.slice(0, n).filter((x) => x && typeof x === 'object') : []);
 const sev = (v) => (['high', 'medium', 'low', 'info'].includes(v) ? v : 'info');
-const alert = (a) => ({ severity: sev(a.severity), title: S(a.title) || 'Alert', detail: S(a.detail, 1000) || '', first: N(a.first) || 0, last: N(a.last) || 0, count: N(a.count) || 1 });
+const tuned = (t) => (t && typeof t === 'object' && ['own', 'ids'].includes(t.kind) && t.rule && t.device ? { kind: t.kind, rule: S(t.rule, 600), device: S(t.device, 80), deviceName: S(t.deviceName, 60), site: S(t.site, 255), ...(t.group ? { group: S(t.group, 600), groupName: S(t.groupName, 200) } : {}) } : null);
+const alert = (a) => ({ about: S(a.about, 300) || '', tune: tuned(a.tune), severity: sev(a.severity), title: S(a.title) || 'Alert', detail: S(a.detail, 1000) || '', first: N(a.first) || 0, last: N(a.last) || 0, count: N(a.count) || 1 });
 function clean(p) {
   const now = p.now && typeof p.now === 'object' ? p.now : null;
   return {
@@ -62,6 +63,7 @@ function clean(p) {
 }
 // What is shared: counts, program names, alerts and per-device totals. Not which sites were visited.
 function summary({ name, kind, version, monitor, ids, alerts }) {
-  return clean({ name, kind, version, at: Date.now(), ids: ids ? ids.note || ids.message : null, idsOn: !!ids && ids.state === 'on', now: monitor && monitor.now, programs: monitor && monitor.programs, alerts, devices: ids && ids.devices });
+  const o = { high: 0, medium: 1, low: 2, info: 3 }; const list = [...(alerts || [])].sort((x, y) => o[x.severity] - o[y.severity] || y.last - x.last); // the most serious fit first
+  return clean({ name, kind, version, at: Date.now(), ids: ids ? ids.note || ids.message : null, idsOn: !!ids && ids.state === 'on', now: monitor && monitor.now, programs: monitor && monitor.programs, alerts: list, devices: ids && ids.devices });
 }
 module.exports = { PORT, newKey, makeCode, parseCode, serve, fetchOnce, summary, isLan, clean };

@@ -18,7 +18,7 @@
     <div class="grid two">
       <div class="panel"><div class="ph"><h2>Network traffic</h2><div class="legend"><span><i class="k down"></i>Download</span><span><i class="k up"></i>Upload</span></div></div>
         <div id="chart"></div><details class="plain"><summary>Show as a table</summary><div class="scroll" id="chartTable"></div></details></div>
-      <div class="panel"><div class="ph"><h2>Alerts</h2><span class="acts"><button id="copyAll" class="small">Copy all</button><button id="askAll" class="small">Ask AI</button><button id="clear" class="small">Clear monitor</button></span></div><div id="alerts"></div></div>
+      <div class="panel"><div class="ph"><h2>Alerts</h2><span class="acts"><button id="copyAll" class="small">Copy all</button><button id="askAll" class="small">Ask AI</button><button id="clear" class="small">Clear monitor</button></span></div><div id="alerts"></div><div id="expected"></div></div>
     </div>
     <div class="grid three">
       <div class="panel"><h2>Most active programs</h2><p class="mut">New connections since monitoring started</p><div id="programs"></div></div>
@@ -62,4 +62,11 @@
   <textarea id="askText" readonly rows="16" aria-label="Text to copy"></textarea>
   <label class="chk"><input type="checkbox" id="askHide" checked> Hide home addresses, device names and computer names</label>
   <div class="bar"><span id="askDone" role="status"></span><span class="sp"></span><button id="askClose">Close</button><button id="askCopy">Copy</button><button id="askOpen" class="main">Copy and open Claude</button></div></dialog>
-<script src="renderer.js"></script><script src="share-text.js"></script><script src="ask.js"></script><script src="dashboard.js"></script><script src="ids.js"></script><script src="qrcode.js"></script><script src="home.js"></script></body></html>
+<dialog id="tune" aria-labelledby="tuneTitle"><h2 id="tuneTitle">Mark as expected</h2><p id="tuneWhat"></p>
+  <p class="mut">HomeGuard hides matching alerts but keeps counting them, and you can undo it under Alerts on the Dashboard. A more serious alert from the same rule is still shown.</p>
+  <form id="tuneForm"><fieldset><legend>What is expected?</legend><div id="tuneScopes"></div></fieldset>
+  <label>For how long? <select id="tuneDays"></select></label>
+  <label>Why? (optional, for you) <input id="tuneNote" maxlength="200" autocomplete="off" placeholder="For example: Steam on my PC"></label>
+  <label class="chk" id="tuneSureBox"><input type="checkbox" id="tuneSure"> I checked this serious alert and know what caused it</label>
+  <p id="tuneMsg" class="medium" role="alert"></p><div class="bar"><span class="sp"></span><button type="button" id="tuneClose">Cancel</button><button class="main">Hide these</button></div></form></dialog>
+<script src="renderer.js"></script><script src="share-text.js"></script><script src="ask.js"></script><script src="tune.js"></script><script src="dashboard.js"></script><script src="ids.js"></script><script src="qrcode.js"></script><script src="home.js"></script></body></html>

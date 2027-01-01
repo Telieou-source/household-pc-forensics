@@ -120,6 +120,34 @@ Object.assign(tests, {
   async 'ids: failed or tiny rule download keeps the old rules'() { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'hg-')); let mode = 0; const many = Array.from({ length: 150 }, (_, i) => `alert tcp any any -> any any (sid:${i};)`).join('\n'); const i = IDS.createIds({ dataDir: d, fetch: async () => { if (mode === 1) throw new Error('offline'); return zlib.gzipSync(tar({ 'rules/a.rules': mode === 2 ? 'alert tcp x' : many })); } }); await i.updateAndWait(); assert.strictEqual((await i.read()).rules.count, 150); for (mode of [1, 2]) { await i.updateAndWait(); const r = await i.read(); assert(/not updated/.test(r.message)); assert.strictEqual(r.rules.count, 150); } fs.rmSync(d, { recursive: true }); },
   'ids: alerts reach the dashboard'() { const m = createMonitor({ source: (s) => { s({ t: T0, rx: 0, tx: 0, conns: [] }); return () => {}; }, extra: () => [{ severity: 'high', title: 'IDS: x', detail: '', first: 1, last: 1, count: 1 }] }); m.start(); const r = m.read(); assert.strictEqual(r.now.alerts, 1); assert.strictEqual(r.alerts[0].title, 'IDS: x'); },
 });
+const { createTune } = require('../server/tune.js');
+const steam = (x = {}) => JSON.stringify({ event_type: 'alert', src_ip: '192.168.1.5', src_port: 43372, dest_ip: '23.54.76.13', dest_port: 80, proto: 'TCP', app_proto: 'http', http: { hostname: 'clientconfig.akamai.steamstatic.com' }, alert: { gid: 1, signature_id: 2028651, signature: 'ET USER_AGENTS Steam HTTP Client User-Agent', category: 'Potential Corporate Privacy Violation', severity: 1, metadata: { signature_severity: ['Informational'] } }, ...x });
+Object.assign(tests, {
+  'tune: one line per device and site, office rules rank low, real threats do not'() {
+    const e = new IDS.Events(() => {}, { own: () => new Set(['192.168.1.5']) }); e.line(steam()); e.line(steam()); e.line(steam({ src_ip: '192.168.1.9' })); let l = e.list(); assert.deepStrictEqual(l.map((a) => [a.device, a.count]).sort(), [['ip:192.168.1.9', 1], ['self', 2]]); assert.match(l[0].about, /workplaces/);
+    for (let i = 0; i < 50; i++) e.line(steam({ http: { hostname: `x${i}.example` } })); assert.strictEqual(e.list().filter((a) => a.device === 'self').length, 13); // many names cannot flood the list
+    const one = (signature, category = 'Potential Corporate Privacy Violation') => { const v = new IDS.Events(); v.line(steam({ alert: { signature_id: 5, signature, category, severity: 1 } })); return v.list()[0].severity; };
+    assert.strictEqual(one('ET GAMES Steam login'), 'low'); assert.strictEqual(one('ET POLICY Cryptocurrency Miner Checkin'), 'high'); assert.strictEqual(one('ET MALWARE x'), 'high'); assert.strictEqual(one('ET GAMES x', 'A Network Trojan was detected'), 'high');
+  },
+  'tune: covers only what was chosen, counts, comes back'() {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'hg-')); let clock = Date.now(); const make = () => createTune({ dataDir: d, now: () => clock }); let t = make();
+    const A = (x = {}, severity = 'info', count = 1) => ({ severity, title: 'IDS: Steam', detail: '', first: 1, last: 5, count, tune: { kind: 'ids', rule: '1:2028651', device: 'self', deviceName: 'this computer', site: 'a.steam', ...x } }); const shown = (...a) => t.split(a).length;
+    let [s] = t.split([A()]); assert.deepStrictEqual(s.scopes.map((x) => x.id), ['site', 'device', 'rule']); assert(!('tune' in s)); t.add({ ref: s.ref, scope: 'site', note: 'me' });
+    assert.strictEqual(shown(A({}, 'info', 41)), 0); assert.strictEqual(t.list().items[0].seen, 41); assert.strictEqual(shown(A({ site: 'b.steam' }), A({ device: 'mac:1' }), A({ rule: '1:9' }), A({}, 'medium')), 4); // other site, device, rule, or more serious: shown
+    t = make(); assert.strictEqual(shown(A()), 0); t.remove(t.list().items[0].id); assert.strictEqual(shown(A()), 1); // kept after a restart, undone
+    [s] = t.split([A()]); t.add({ ref: s.ref, scope: 'rule', days: 7 }); assert.strictEqual(shown(A({ device: 'mac:1', site: 'z' })), 0); clock += 8 * 864e5; assert.strictEqual(shown(A()), 1); assert.strictEqual(t.list().items.length, 0);
+    fs.writeFileSync(path.join(d, 'expected.json'), '{bad'); t = make(); assert.strictEqual(shown(A()), 1); assert.match(t.list().message, /shown again/); fs.rmSync(d, { recursive: true });
+  },
+  'tune: serious alerts need care, and nothing can be marked by name alone'() {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'hg-')); const t = createTune({ dataDir: d }); const high = { severity: 'high', title: 'x', detail: '', first: 1, last: 1, count: 1, tune: { kind: 'ids', rule: '1:7', device: 'self', site: null } };
+    const [s] = t.split([high]); assert.deepStrictEqual(s.scopes.map((x) => x.id), ['device']); assert.throws(() => t.add({ ref: s.ref, scope: 'device' }), /Confirm/); assert.throws(() => t.add({ ref: s.ref, scope: 'rule', sure: true }), /not available/); t.add({ ref: s.ref, scope: 'device', sure: true }); assert(t.list().items[0].until > Date.now() + 29 * 864e5); // always ends
+    assert.throws(() => t.add({ ref: 'nope', scope: 'rule' }), /no longer/); const [n] = t.split([{ severity: 'medium', title: 'New device', detail: '', first: 1, last: 1, count: 1 }]); assert(!n.ref); fs.rmSync(d, { recursive: true });
+  },
+  'tune: program behind an alert, and linked computers stay apart'() {
+    const m = new Monitor('win32'); feed(m, 0, [conn({ process: 'steam', localPort: 43372, remote: '23.54.76.13', remotePort: 80, signer: 'Valve Corp.', sig: 'Valid' })]); assert.deepStrictEqual(m.who(43372, '23.54.76.13'), { name: 'steam', signer: 'Valve Corp.', unsigned: false, sure: true }); assert.strictEqual(m.who(1, '23.54.76.13').sure, false); assert.strictEqual(m.who(1, '9.9.9.9'), null);
+    const c = LK.clean({ alerts: [{ severity: 'info', title: 'a', tune: { kind: 'ids', rule: '1:1', device: 'self', extra: 'x' } }, { severity: 'info', title: 'b', tune: { kind: 'evil', rule: 'x', device: 'y' } }] }); assert(!('extra' in c.alerts[0].tune)); assert.strictEqual(c.alerts[1].tune, null);
+  },
+});
 const PH = require('../server/phone.js');
 Object.assign(tests, {
   async 'phone: certificate is good for home addresses only'() {

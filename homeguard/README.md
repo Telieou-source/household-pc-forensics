@@ -9,7 +9,7 @@ device in the house with a small sensor. Windows, macOS and Linux.
 *All screenshots show simulated data.*
 
 **Contents:** [Quick start](#quick-start) · [What it does](#what-it-does) · [Intrusion detection](#intrusion-detection) ·
-[Whole-home monitoring](#whole-home-monitoring) · [Phones](#phones-iphone-ipad-android) · [Claude](#claude-optional) · [Privacy](#privacy) · [Limits](#limits) ·
+[Whole-home monitoring](#whole-home-monitoring) · [Tuning alerts](#tuning-alerts) · [Phones](#phones-iphone-ipad-android) · [Claude](#claude-optional) · [Privacy](#privacy) · [Limits](#limits) ·
 [Troubleshooting](#troubleshooting) · [Build](#build-from-source) · [Status](#status)
 
 ## Quick start
@@ -39,6 +39,7 @@ Then open HomeGuard and:
   and connections. Findings say whether they were observed or need your judgement, and anything that could not be checked is listed.
 - **Live dashboard:** traffic, busiest programs, top destinations and ports, live connections, open ports, and alerts for unsigned
   programs online, unusual ports, new open ports, possible scans and regular check-ins.
+- **Tune alerts:** mark a harmless alert as **Expected** and it stops taking your attention. See [Tuning alerts](#tuning-alerts).
 - **Copy or ask an AI about alerts:** every alert has **Copy** and **Ask AI**. You see the exact text first, with home addresses, device
   names and computer names hidden, and paste it into Claude or any other AI yourself. The app sends nothing.
 - **What changed:** save a state you are happy with and see later what is new.
@@ -95,13 +96,27 @@ it a copy of everything:
 2. If the router has built-in Wi-Fi, turn that off and use a separate access point, or wireless devices will be missed.
 3. On the sensor:
    ```
-   sudo apt install ./homeguard-sensor-0.9.0-all.deb
+   sudo apt install ./homeguard-sensor-0.10.0-all.deb
    sudo homeguard-sensor setup     # choose the mirror port, get the pairing code
    sudo homeguard-sensor status    # does it see more than one device?
    ```
 4. Paste the code into HomeGuard under **Home network**.
 
 The sensor service runs without root and refreshes its rules weekly. **Monitor only a network you run, and tell the people who use it.**
+
+## Tuning alerts
+
+Some alerts are right but harmless, such as Steam being used. Press **Expected** on one and choose what it covers, narrowest first: this
+rule on this device for this site, this rule on this device, or this rule everywhere. You can add a reason and an end date.
+
+- Expected alerts are hidden, not deleted. The Dashboard counts them under **Expected alerts**, where **Show again** undoes it.
+- A more serious alert from the same rule is always shown.
+- High alerts get only the narrowest choice, need a confirmation, and come back after 30 days at most.
+- Choices are made only by a click in HomeGuard. Text inside an alert cannot make one.
+- Linked computers and sensors still send everything, so each HomeGuard decides for itself what to hide.
+
+Alerts also say in plain words what they mean and, for this computer, which program was behind the traffic when HomeGuard saw it. Very
+short connections can be missed. Workplace rules about games, chat and similar apps rank low.
 
 ## Phones (iPhone, iPad, Android)
 
@@ -211,7 +226,7 @@ sh sensor/build-deb.sh     # sensor package (needs dpkg-deb)
 
 ## Status
 
-Version 0.9.0, early software. Reports are welcome in [Issues](https://github.com/Telieou-source/household-pc-forensics/issues).
+Version 0.10.0, early software. Reports are welcome in [Issues](https://github.com/Telieou-source/household-pc-forensics/issues).
 
 | Part | Tried on |
 |---|---|

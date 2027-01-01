@@ -82,6 +82,9 @@ function createHome({ dataDir, seal = (x) => x, unseal = (x) => x, name = os.hos
   const mine = () => Object.entries(st.devices).filter(([, d]) => net && d.net === net.gatewayMac);
   const title = (mac, d) => d.label || d.name || (maker(mac) ? `${maker(mac)} device` : isRandom(mac) ? 'Phone or tablet (private address)' : 'Unknown device');
 
+  // On another computer, "this computer" means that one. Its devices get the names used here.
+  const linked = (l, t) => { if (t.device === 'self' || t.kind === 'own') return { ...t, device: `link:${l.id}`, deviceName: l.name }; const k = /^mac:/.test(t.device) ? who(null, t.device.slice(4)) : null; return k ? { ...t, deviceName: k.title } : t; };
+  const who = (ip, mac) => { const d = mac ? st.devices[mac] && [mac, st.devices[mac]] : mine().find(([, x]) => x.ip === ip); return d ? { key: `mac:${d[0]}`, title: title(d[0], d[1]) } : null; };
   async function poll() {
     await Promise.all(st.links.map(async (l) => {
       const e = live.get(l.id) || {}; if (e.busy) return; e.busy = true; live.set(l.id, e);
@@ -95,7 +98,7 @@ function createHome({ dataDir, seal = (x) => x, unseal = (x) => x, name = os.hos
   const api = {
     start() { scan(false).then(() => atHome() && scan(true)); timers = [setInterval(async () => { await scan(false); if (atHome()) scan(true); }, SCAN_EVERY), setInterval(poll, 5000)]; poll(); if (st.share && st.share.on) shareOn(false); },
     stop() { timers.forEach(clearInterval); timers = []; if (server) { server.close(); server = null; } },
-    address: () => (net ? net.address : null),
+    address: () => (net ? net.address : null), who,
     scan: () => { scan(true); }, scanAndWait: () => scan(true), poll,
     async setHome(on) { if (!on) { st.home = null; save(); return; } await scan(true); if (!net || !net.gatewayMac) throw new Error('The router could not be identified. Check the connection and try again.'); st.home = net.gatewayMac; for (const [m, d] of Object.entries(st.devices)) { if (d.net === st.home) d.known = true; else delete st.devices[m]; } save(); },
     label({ mac, label }) { const d = st.devices[mac]; if (d) { d.label = String(label || '').slice(0, 60); if (d.label) d.known = true; if (st.home) save(); } },
@@ -106,7 +109,7 @@ function createHome({ dataDir, seal = (x) => x, unseal = (x) => x, name = os.hos
     shareOn: () => shareOn(), shareOff() { if (server) { server.close(); server = null; } if (st.share) { st.share = null; save(); } }, // a new code next time, so old links stop working
     alerts() {
       const out = atHome() ? mine().filter(([, d]) => !d.known).map(([mac, d]) => ({ severity: 'medium', title: `New device on your network: ${title(mac, d)}`, detail: `${d.ip}, hardware address ${mac}${maker(mac) ? `, made by ${maker(mac)}` : ''}. If you do not recognise it, change your Wi-Fi password.`, first: d.first, last: d.first, count: 1 })) : [];
-      for (const l of st.links) { const e = live.get(l.id); if (e && e.data) out.push(...e.data.alerts.map((a) => ({ ...a, title: `${l.name}: ${a.title}` }))); }
+      for (const l of st.links) { const e = live.get(l.id); if (e && e.data) out.push(...e.data.alerts.map((a) => ({ ...a, title: `${l.name}: ${a.title}`, tune: a.tune && linked(l, a.tune) }))); }
       return out;
     },
     read() {

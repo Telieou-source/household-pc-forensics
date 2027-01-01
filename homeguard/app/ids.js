@@ -3,7 +3,7 @@
 (() => {
   const sev = { high: 'High', medium: 'Medium', low: 'Low', info: 'For information' }; const table = window.hgTable; const clock = window.hgClock;
   let d = null; let setupKey = ''; let alertKey = '';
-  const plain = (a) => ({ severity: a.severity, title: a.title, sid: a.sid, first: a.first, last: a.last, count: a.count, detail: `${a.category ? `${a.category}. ` : ''}From ${a.from} to ${a.to}${a.name ? ` (${a.name})` : ''}${a.proto ? `, ${a.proto}` : ''}.` });
+  const plain = (a) => ({ severity: a.severity, title: a.title, sid: a.sid, ref: a.ref, scopes: a.scopes, first: a.first, last: a.last, count: a.count, detail: `${a.category ? `${a.category}. ` : ''}From ${a.from} to ${a.to}${a.name ? ` (${a.name})` : ''}${a.proto ? `, ${a.proto}` : ''}.${a.program ? ` Program on this computer: ${a.program}.` : ''}` });
   const ready = () => d.shared || (d.installed && d.npcap && d.rules && (d.platform === 'win32' || d.root));
   function setup() {
     const key = JSON.stringify([d.installed, d.version, d.npcap, d.rules, d.shared, d.root, d.updating, d.state]); if (key === setupKey) return; setupKey = key;
@@ -34,7 +34,7 @@
     setup();
     const key = JSON.stringify([d.alerts, on]); if (key !== alertKey) window.hgKeep('idsAlerts', () => {
       alertKey = key;
-      table('idsAlerts', ['Level', 'Alert', 'Kind', 'From', 'To', 'Seen', 'Last', 'Help'], d.alerts.map((a) => [sev[a.severity], { t: a.title, title: `Rule ${a.sid}` }, a.category, a.from, a.name ? `${a.to} (${a.name})` : a.to, a.count, clock(a.last, true), ' ']), on ? 'No alerts so far.' : 'Alerts appear here while detection is on.');
+      table('idsAlerts', ['Level', 'Alert', 'What it means', 'From', 'To', 'Seen', 'Last', 'Help'], d.alerts.map((a) => [sev[a.severity], { t: a.title, title: `Rule ${a.sid}` }, a.about || a.category, `${a.device ? `${a.device[0].toUpperCase()}${a.device.slice(1)}${a.program ? `, ${a.program}` : ''}. ` : ''}${a.from}`, a.name ? `${a.to} (${a.name})` : a.to, a.count, clock(a.last, true), ' ']), on ? 'No unexpected alerts so far.' : 'Alerts appear here while detection is on.');
       [...$('idsAlerts').querySelectorAll('tbody tr')].forEach((r, i) => { r.firstChild.className = `sev ${d.alerts[i].severity}`; r.lastChild.textContent = ''; window.hgAskButtons(r.lastChild, plain(d.alerts[i])); });
     });
     window.hgKeep('idsNames', () => table('idsNames', ['Last', 'Kind', 'Name', 'Address', 'Seen'], d.names.map((n) => [clock(n.t, true), n.kind, n.name, n.ip, n.count]), on ? 'Nothing seen yet.' : 'Names appear here while detection is on.'));

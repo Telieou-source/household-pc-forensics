@@ -133,23 +133,41 @@ detect:
 // Some rules rank high only for offices ("corporate privacy", such as Steam being used) while their authors mark them informational.
 const informational = (a) => [].concat((a.metadata && a.metadata.signature_severity) || []).some((x) => /^informational$/i.test(x));
 
+// Rules about app use that matter in an office. At home they are normal, so they rank low. Mining, remote control and hiding tools keep their rank.
+const office = (a) => /corporate privacy/i.test(a.category || '') && /^ET (GAMES|CHAT|P2P|USER_AGENTS|INFO|POLICY) /.test(a.signature || '') && !/miner|mining|coin|remote|vnc|teamviewer|anydesk|vpn|proxy|\btor\b|tunnel/i.test(a.signature || '');
+// Suricata's rule groups, in plain words.
+const ABOUT = [[/corporate privacy/i, 'A rule written for workplaces that control which apps people use. At home it usually just means an app is being used.'], [/trojan|malware command/i, 'Looks like traffic that malware makes. Take this one seriously.'], [/targeted malicious|exploit kit|credential theft|phishing|social engineering/i, 'Looks like an attempt to trick or break into a device. Take this one seriously.'], [/administrator privilege|user privilege|web application attack/i, 'Looks like an attempt to break into a device or service.'], [/cryptocurrency|crypto ?currency|coin ?mining/i, 'Looks like a device mining digital coins. That is a problem unless you set it up.'], [/information leak/i, 'Something may have shown more about a device than it should.'], [/network scan|reconnaissance/i, 'Something is looking for open services. Expected if you run a scanner.'], [/denial of service/i, 'Looks like traffic meant to overload a device.'], [/potentially bad|bad traffic|misc attack/i, 'Unusual or from an address with a poor reputation. Often harmless, worth a look if it repeats.'], [/protocol command decode|protocol anomaly/i, 'Traffic that does not quite follow the rules. Usually a faulty or unusual program.'], [/not suspicious|misc activity|unknown traffic|device retrieving external/i, 'Noted for information. On its own this is rarely a problem.']];
+const about = (c) => (ABOUT.find(([r]) => r.test(c || '')) || [])[1] || '';
+const ownNow = () => new Set(Object.values(os.networkInterfaces()).flat().filter((x) => !x.internal).map((x) => x.address.replace(/%.*$/, '')));
+
 // Turns Suricata's events into what the page shows.
 class Events {
-  constructor(onName = () => {}, { names = true, isHome = isLan, now = Date.now } = {}) { this.now = now; this.onName = onName; this.keepNames = names; this.isHome = isHome; this.devices = new Map(); this.sigs = new Map(); this.names = []; this.total = 0; this.seen = { dns: 0, tls: 0, http: 0 }; }
+  constructor(onName = () => {}, { names = true, isHome = isLan, now = Date.now, own = ownNow, deviceOf = () => null } = {}) { this.now = now; this.own = own; this.ownAt = 0; this.deviceOf = deviceOf; this.variants = new Map(); this.onName = onName; this.keepNames = names; this.isHome = isHome; this.devices = new Map(); this.sigs = new Map(); this.names = []; this.total = 0; this.seen = { dns: 0, tls: 0, http: 0 }; }
   name(t, kind, name, ip, src) {
     if (!name || !this.keepNames) return; name = String(name).slice(0, 255);
     const last = this.names.find((x) => x.name === name && x.kind === kind); if (last) { last.count++; last.t = t; this.names.splice(this.names.indexOf(last), 1); this.names.unshift(last); return; }
     this.names.unshift({ t, kind, name, ip: ip || null, src: src || null, count: 1 }); if (this.names.length > 200) this.names.pop();
   }
+  // The home device an alert is about: this computer, or another by hardware address where known.
+  device(t, e) {
+    if (!this.mine || t - this.ownAt > 10000) { this.mine = this.own(); this.ownAt = t; }
+    const src = this.isHome(e.src_ip) || this.mine.has(e.src_ip); const ip = src ? e.src_ip : this.isHome(e.dest_ip) || this.mine.has(e.dest_ip) ? e.dest_ip : e.src_ip; const from = ip === e.src_ip;
+    if (this.mine.has(ip)) return { key: 'self', title: 'this computer', port: from ? e.src_port : e.dest_port, remote: from ? e.dest_ip : e.src_ip };
+    const mac = e.ether && (from ? e.ether.src_mac : e.ether.dest_mac); const k = this.deviceOf(ip, mac ? String(mac).toLowerCase() : null); return k || (mac ? { key: `mac:${String(mac).toLowerCase()}`, title: ip } : { key: `ip:${ip}`, title: ip || 'an unknown device' });
+  }
   line(l) {
     let e; try { e = JSON.parse(l); } catch { return; }
     const t = this.now(); // events are read within seconds; Suricata on Windows can write the wrong UTC offset
     if (e.event_type === 'alert' && e.alert) {
-      const a = e.alert; this.total++; const key = `${a.gid || 1}:${a.signature_id}`; let s = this.sigs.get(key);
-      if (!s) { s = { sid: a.signature_id, title: String(a.signature || 'Unnamed rule').slice(0, 300), category: a.category || '', severity: a.signature_id === 9000001 || informational(a) ? 'info' : SEV[a.severity] || 'info', first: t, count: 0 }; this.sigs.set(key, s); if (this.sigs.size > 1000) this.sigs.delete(this.sigs.keys().next().value); }
+      const a = e.alert; this.total++; const rule = `${a.gid || 1}:${a.signature_id}`; const dev = this.device(t, e);
+      let site = (e.tls && e.tls.sni) || (e.http && e.http.hostname) || (e.dns && ((e.dns.query && e.dns.query[0] && e.dns.query[0].rrname) || (e.dns.queries && e.dns.queries[0] && e.dns.queries[0].rrname) || e.dns.rrname)) || null; if (site) site = String(site).toLowerCase().slice(0, 255);
+      // One line per rule, device and site, so each can be marked on its own. After 12 sites the rest share a line.
+      const group = `${rule}|${dev.key}`; let key = `${group}|${site || ''}`; let s = this.sigs.get(key); let many = false;
+      if (!s && site) { const n = this.variants.get(group) || 0; if (n >= 12) { many = true; key = `${group}|*`; s = this.sigs.get(key); } else { this.variants.set(group, n + 1); if (this.variants.size > 5000) this.variants.delete(this.variants.keys().next().value); } }
+      if (!s) { s = { rule, sid: a.signature_id, title: String(a.signature || 'Unnamed rule').slice(0, 300), category: a.category || '', about: a.signature_id === 9000001 ? '' : about(a.category), severity: a.signature_id === 9000001 || informational(a) ? 'info' : office(a) ? 'low' : SEV[a.severity] || 'info', first: t, count: 0, site: many ? null : site, device: dev.key }; this.sigs.set(key, s); if (this.sigs.size > 1000) { const [k] = this.sigs.keys(); this.sigs.delete(k); } }
       const ep = (ip, p) => (p ? (String(ip).includes(':') ? `[${ip}]:${p}` : `${ip}:${p}`) : ip || 'unknown');
-      const near = (e.tls && e.tls.sni) || (e.http && e.http.hostname) || (e.dns && ((e.dns.query && e.dns.query[0] && e.dns.query[0].rrname) || (e.dns.queries && e.dns.queries[0] && e.dns.queries[0].rrname) || e.dns.rrname)) || null;
-      Object.assign(s, { last: t, from: ep(e.src_ip, e.src_port), to: ep(e.dest_ip, e.dest_port), proto: e.app_proto && e.app_proto !== 'failed' ? e.app_proto : e.proto, name: near || s.name || null }); s.count++;
+      Object.assign(s, { last: t, from: ep(e.src_ip, e.src_port), to: ep(e.dest_ip, e.dest_port), proto: e.app_proto && e.app_proto !== 'failed' ? e.app_proto : e.proto, name: site, deviceName: dev.title }); s.count++;
+      if (dev.key === 'self') { s.port = dev.port; s.remote = dev.remote; s.fresh = true; }
     } else if (e.event_type === 'flow' && e.flow) this.flow(t, e);
     else if (e.event_type === 'dns' && e.dns) {
       const d = e.dns; const q = d.rrname || (d.queries && d.queries[0] && d.queries[0].rrname);
@@ -182,9 +200,9 @@ function follow(file, fromEnd, onLine) {
   return read;
 }
 
-function createIds({ dataDir, redact = (x) => x, onName, fetch = download, device = null, canCapture = WIN || process.getuid() === 0, flows = false, names = true } = {}) {
+function createIds({ dataDir, redact = (x) => x, onName, fetch = download, who = () => null, deviceOf, tune = null, device = null, canCapture = WIN || process.getuid() === 0, flows = false, names = true } = {}) {
   const dir = path.join(dataDir, 'ids'); const F = (n) => path.join(dir, n); const LOG = F('eve.json');
-  const info = { exe: null, version: null }; const fresh = () => new Events(onName, { names, isHome }); let ev; let state = 'off'; let message = ''; let child = null; let timer = null; let chosen = ''; let note = ''; let started = null; let tail = []; let updating = false; let stopping = null; let run = 0;
+  const info = { exe: null, version: null }; const fresh = () => new Events(onName, { names, isHome, deviceOf }); let ev; let state = 'off'; let message = ''; let child = null; let timer = null; let chosen = ''; let note = ''; let started = null; let tail = []; let updating = false; let stopping = null; let run = 0;
   const rulesMeta = () => { try { return JSON.parse(fs.readFileSync(F('rules.json'), 'utf8')); } catch { return null; } };
   const sharedLog = () => (WIN ? null : ['/var/log/suricata/eve.json', '/opt/homebrew/var/log/suricata/eve.json', '/usr/local/var/log/suricata/eve.json'].find((f) => { try { fs.accessSync(f, fs.constants.R_OK); return Date.now() - fs.statSync(f).mtimeMs < 3600000; } catch { return false; } }));
   const detect = async () => { const exe = findSuricata(); if (exe !== info.exe || (exe && !info.version)) { info.exe = exe; info.version = exe && hasNpcap() ? await version(exe) : null; } };
@@ -194,6 +212,12 @@ function createIds({ dataDir, redact = (x) => x, onName, fetch = download, devic
   const own = new net.BlockList(); for (const p of v6()) own.addSubnet(p, 64, 'ipv6');
   const isHome = (a) => isLan(a) || (net.isIPv6(a || '') && own.check(a, 'ipv6'));
   ev = fresh();
+  // Adds the program behind alerts about this computer, and what marking an alert as expected would cover.
+  const listed = () => ev.list().map((s) => {
+    if (s.fresh) { const p = who(s.port, s.remote); if (p) { s.program = p; if (p.sure) s.fresh = false; } }
+    const { rule, site, device, deviceName, port, remote, fresh, program: p, ...a } = s;
+    return { ...a, device: deviceName, program: p ? (p.sure ? `${p.name}${p.signer ? `, signed by ${p.signer}` : p.unsigned ? ', unsigned' : ''}` : `probably ${p.name} (it used the same address)`) : '', tune: s.sid === 9000001 ? null : { kind: 'ids', rule, device, deviceName, site } };
+  });
   const endTimer = () => { clearInterval(timer); timer = null; };
 
   // If HomeGuard was killed while detection ran, end the Suricata it left behind (and only that one).
@@ -262,9 +286,9 @@ function createIds({ dataDir, redact = (x) => x, onName, fetch = download, devic
     clear() { ev = fresh(); },
     // One ordinary DNS lookup of a made-up name; a built-in rule looks for it.
     test() { message = 'Test sent. An alert called "HomeGuard test" should appear below within a few seconds.'; const r = new (require('dns').Resolver)({ timeout: 3000, tries: 1 }); r.resolve4(TEST_NAME, () => {}); },
-    alerts() { return state === 'on' || ev.total ? ev.list().map((a) => ({ severity: a.severity, title: `IDS: ${a.title}`, detail: `${a.from} to ${a.to}${a.name ? ` (${a.name})` : ''}${a.category ? `. ${a.category}` : ''}.`, first: a.first, last: a.last, count: a.count })) : []; },
+    alerts() { return state === 'on' || ev.total ? listed().map((a) => ({ about: a.about, tune: a.tune, severity: a.severity, title: `IDS: ${a.title}`, detail: `${a.from} to ${a.to}${a.name ? ` (${a.name})` : ''}${a.category ? `. ${a.category}` : ''}.${a.program ? ` Program on that computer: ${a.program}.` : ''}`, first: a.first, last: a.last, count: a.count })) : []; },
     async read() {
-      if (state === 'off') await detect(); const list = ev.list(); const rules = rulesMeta();
+      if (state === 'off') await detect(); const list = tune ? tune.split(listed()) : listed(); const rules = rulesMeta();
       return redact({ state, message, note, started, updating, platform: process.platform, installed: !!info.exe, version: info.version, npcap: hasNpcap(), shared: !!sharedLog(), root: !WIN && canCapture, rules, interfaces: interfaces(), chosen, total: ev.total, seen: ev.seen, signatures: list.length, alerts: list.slice(0, 200), names: ev.names.slice(0, 150), devices: [...ev.devices.values()].sort((a, b) => b.down + b.up - a.down - a.up).slice(0, 300) });
     },
   };

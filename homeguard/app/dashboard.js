@@ -49,10 +49,11 @@
   }
   let alertKey = '';
   function alerts() {
-    const key = JSON.stringify([data.alerts, data.alertTotal]); if (key === alertKey) return; alertKey = key; // leave buttons alone while nothing changed
-    const p = empty('alerts', data.alerts.length ? null : 'No alerts since monitoring started.');
-    for (const a of data.alerts) { const d = el(p, 'div', null, 'al'); el(d, 'div', `${sev[a.severity]} · ${clock(a.last)}${a.count > 1 ? ` · seen ${a.count} times` : ''}`, `sev ${a.severity}`); el(d, 'b', a.title); el(d, 'p', a.detail, 'mut'); window.hgAskButtons(d, a); }
+    const key = JSON.stringify([data.alerts, data.alertTotal, data.expected]); if (key === alertKey) return; alertKey = key; // leave buttons alone while nothing changed
+    const p = empty('alerts', data.alerts.length ? null : data.expected.items.some((x) => x.seen) ? 'Nothing unexpected since monitoring started.' : 'No alerts since monitoring started.');
+    for (const a of data.alerts) { const d = el(p, 'div', null, 'al'); el(d, 'div', `${sev[a.severity]} · ${clock(a.last)}${a.count > 1 ? ` · seen ${a.count} times` : ''}`, `sev ${a.severity}`); el(d, 'b', a.title); if (a.about) el(d, 'p', a.about); el(d, 'p', a.detail, 'mut'); window.hgAskButtons(d, a); }
     if (data.alertTotal > data.alerts.length) el(p, 'p', `${data.alertTotal - data.alerts.length} more not shown.`, 'mut');
+    window.hgExpected(data.expected);
   }
   function live() {
     const q = $('filter').value.trim().toLowerCase(); const all = data.live.filter((c) => !q || [c.process, c.remote, c.host, c.port, c.exe].some((v) => String(v ?? '').toLowerCase().includes(q)));

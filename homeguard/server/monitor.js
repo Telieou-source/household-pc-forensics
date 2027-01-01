@@ -17,13 +17,13 @@ const ODD = { 23: 'Telnet sends everything unprotected', 139: 'Windows file shar
 class Monitor {
   constructor(platform = process.platform) {
     this.platform = platform; this.series = []; this.active = new Map(); this.dest = new Map(); this.prog = new Map(); this.ports = new Map();
-    this.hosts = new Map(); this.alerts = new Map(); this.listen = null; this.openNow = []; this.recent = []; this.beacon = new Map(); this.prev = null; this.started = null; this.seq = 0;
+    this.hosts = new Map(); this.alerts = new Map(); this.listen = null; this.openNow = []; this.recent = []; this.beacon = new Map(); this.prev = null; this.started = null; this.seq = 0; this.owners = new Map();
   }
   suspicion(x) { return this.platform === 'win32' ? R.suspicion(x) : V.suspicion(x, this.platform); }
-  alert(key, t, severity, title, detail) {
+  alert(key, t, severity, title, detail, group) {
     const a = this.alerts.get(key);
     if (a) { a.count++; a.last = t; return; }
-    this.alerts.set(key, { id: ++this.seq, severity, title, detail, first: t, last: t, count: 1 });
+    this.alerts.set(key, { id: ++this.seq, severity, title, detail, first: t, last: t, count: 1, tune: { kind: 'own', rule: key, device: 'self', deviceName: 'this computer', site: null, ...(group || {}) } });
     if (this.alerts.size > 500) this.alerts.delete(this.alerts.keys().next().value);
   }
   bump(map, key, t, make) {
@@ -47,6 +47,7 @@ class Monitor {
       // A connection on a port this computer has open was started by the other side. The listener may close first, so the answer is kept.
       const incoming = old ? old.incoming : !c.trying && openPorts.has(c.localPort);
       now.set(key, { ...c, incoming, scope: R.isPublicIp(c.remote) ? 'internet' : 'local', first: old ? old.first : t });
+      if (c.process && !/^(system )?idle/i.test(c.process)) { const o = `${c.localPort}|${c.remote}`; this.owners.delete(o); this.owners.set(o, { name: c.process, signer: c.sig === 'Valid' ? c.signer : null, unsigned: c.sig === 'NotSigned' }); if (this.owners.size > 5000) this.owners.delete(this.owners.keys().next().value); }
       if (!old) { if (incoming) this.accepted(c, t); else this.opened(c, t); }
     }
     this.active = now;
@@ -79,7 +80,7 @@ class Monitor {
       if (this.beacon.size > 5000) this.beacon.delete(this.beacon.keys().next().value);
       if (b.length >= 6) {
         const g = b.slice(1).map((x, i) => x - b[i]); const mid = [...g].sort((x, y) => x - y)[g.length >> 1];
-        if (mid >= 30000 && g.every((x) => Math.abs(x - mid) <= Math.max(mid * 0.15, EVERY * 1000))) this.alert(`beacon|${k}`, t, 'info', `Regular check-ins: ${who}`, `Connects to ${where} about every ${Math.round(mid / 1000)} seconds. Normal for sync and chat apps; worth a look if you do not know the program.`);
+        if (mid >= 30000 && g.every((x) => Math.abs(x - mid) <= Math.max(mid * 0.15, EVERY * 1000))) this.alert(`beacon|${k}`, t, 'info', `Regular check-ins: ${who}`, `Connects to ${where} about every ${Math.round(mid / 1000)} seconds. Normal for sync and chat apps; worth a look if you do not know the program.`, { group: `beacon|${who}|${c.exe}`, groupName: `All regular check-ins by ${who}` });
       }
     }
   }
@@ -90,7 +91,11 @@ class Monitor {
     for (const [k, v] of a) if (v.size >= 15) { const [who, port] = k.split('|'); this.alert(`sweep|${k}`, t, 'high', `Possible network scan by ${who}`, `Reached ${v.size} devices on your network on port ${port} within a minute. Expected only if you are running a scanner.`); }
     for (const [k, v] of b) if (v.size >= 15) { const [who, ip] = k.split('|'); this.alert(`scan|${k}`, t, 'high', `Possible port scan by ${who}`, `Tried ${v.size} different ports on ${ip} within a minute. Expected only if you are running a scanner.`); }
   }
-  snapshot() {
+  // Which program here used a connection that Suricata reported. Very short connections can be missed; then the programs seen with the same address.
+  who(port, remote) {
+    const o = this.owners.get(`${port}|${remote}`); if (o) return { ...o, sure: true }; const d = this.dest.get(remote); const n = d ? [...d.programs].filter((x) => x !== 'Unknown program').slice(0, 3) : []; return n.length ? { name: n.join(', '), sure: false } : null;
+  }
+  snapshot(most = 100) {
     const live = [...this.active.values()]; const cur = new Map(); const at = (k) => cur.get(k) || 0; const inc = (k) => cur.set(k, at(k) + 1);
     for (const c of live) { if (c.incoming) continue; inc(`d|${c.remote}`); inc(`p|${c.process || 'Unknown program'}|${c.exe}`); inc(`o|${c.remotePort}`); }
     const top = (m, f) => [...m.values()].map(f).sort((x, y) => y.total - x.total).slice(0, 8);
@@ -104,7 +109,7 @@ class Monitor {
       ports: top(this.ports, (e) => ({ name: PORTS[e.port] ? `${e.port} ${PORTS[e.port]}` : String(e.port), total: e.total, now: at(`o|${e.port}`) })),
       live: live.sort((x, y) => y.first - x.first).slice(0, 300).map((c) => ({ process: c.process, exe: c.exe, signer: c.signer, remote: c.remote, host: this.hosts.get(c.remote) || null, port: c.incoming ? c.localPort : c.remotePort, incoming: !!c.incoming, scope: c.scope, first: c.first, trying: !!c.trying })),
       open: this.openNow.map((c) => ({ process: c.process, exe: c.exe, port: c.localPort, address: c.localAddress })).sort((x, y) => x.port - y.port),
-      alerts: alerts.slice(0, 100), alertTotal: alerts.length,
+      alerts: alerts.slice(0, most), alertTotal: alerts.length,
     };
   }
 }
@@ -151,17 +156,19 @@ function unixSource(onSample, onError) {
 }
 
 // What the app uses: start, stop, read.
-function createMonitor({ source = process.platform === 'win32' ? windowsSource : unixSource, redact = (x) => x, extra = () => [] } = {}) {
+function createMonitor({ source = process.platform === 'win32' ? windowsSource : unixSource, redact = (x) => x, extra = () => [], tune = null } = {}) {
   let m = new Monitor(); let stop = null; let error = null;
   return {
     start() { if (stop) return; error = null; m.prev = null; stop = source((s) => { error = null; m.ingest(s); }, (e, dead) => { error = e; if (dead) stop = null; }); },
     stop() { if (stop) { stop(); stop = null; } },
     clear() { m = new Monitor(); },
     learn(ip, name) { m.hosts.set(ip, name); if (m.hosts.size > 5000) m.hosts.delete(m.hosts.keys().next().value); },
+    who: (port, remote) => m.who(port, remote),
     own() { return redact(m.snapshot()); }, // without alerts from elsewhere
     read() {
-      const s = m.snapshot(); const more = extra(); const o = { high: 0, medium: 1, low: 2, info: 3 };
-      if (more.length) { s.alerts = [...s.alerts, ...more].sort((x, y) => o[x.severity] - o[y.severity] || y.last - x.last).slice(0, 100); s.alertTotal += more.length; s.now.alerts += more.filter((a) => a.severity === 'high' || a.severity === 'medium').length; }
+      const s = m.snapshot(Infinity); const o = { high: 0, medium: 1, low: 2, info: 3 }; const all = [...s.alerts, ...extra()];
+      const list = (tune ? tune.split(all) : all.map(({ tune: _, ...a }) => a)).sort((x, y) => o[x.severity] - o[y.severity] || y.last - x.last);
+      s.alerts = list.slice(0, 100); s.alertTotal = list.length; s.now.alerts = list.filter((a) => a.severity === 'high' || a.severity === 'medium').length; s.expected = tune ? tune.list() : { message: '', items: [] };
       return { running: !!stop, error, ...redact(s) };
     },
   };

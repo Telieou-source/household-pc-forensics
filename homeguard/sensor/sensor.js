@@ -9,7 +9,7 @@ const lib = fs.existsSync(path.join(__dirname, 'server')) ? './server/' : '../se
 const link = require(`${lib}link.js`); const { createIds } = require(`${lib}ids.js`);
 
 const CONF = process.env.HOMEGUARD_SENSOR_CONF || '/etc/homeguard-sensor.conf'; const STATE = process.env.STATE_DIRECTORY || '/var/lib/homeguard-sensor'; const KEY = path.join(STATE, 'key');
-const VERSION = '0.9.0'; const WEEK = 7 * 864e5; const UNIT = 'homeguard-sensor.service';
+const VERSION = '0.10.0'; const WEEK = 7 * 864e5; const UNIT = 'homeguard-sensor.service';
 const conf = () => { const o = {}; try { for (const l of fs.readFileSync(CONF, 'utf8').split('\n')) { const m = /^([A-Z]+)=([\w.:-]+)$/.exec(l.trim()); if (m) o[m[1]] = m[2]; } } catch { /* not set up */ } return o; };
 const port = () => +(conf().PORT || link.PORT);
 const cards = () => fs.readdirSync('/sys/class/net').filter((n) => n !== 'lo' && fs.existsSync(`/sys/class/net/${n}/device`));
