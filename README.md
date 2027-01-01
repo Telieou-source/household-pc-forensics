@@ -10,10 +10,10 @@ WSL2 (Kali) and no hardware write-blocker. Published as a worked example; all pe
 | `methodology/` | How the work was done: write protection on WSL, acquisition and verification, parallel scanning with overlap proofs, fragment-tolerant registry work, MFT-generation path resolution, the router-DNS method, and a log of mistakes and lessons |
 | `reports/` | Sanitised combined report: technical and plain-language versions |
 | `tests/` | Synthetic tests (all data generated at run time; nothing derived from evidence) |
-| `homeguard/` | **HomeGuard**, a desktop app for Windows, macOS and Linux: security check, live network dashboard, intrusion detection with Suricata, whole-home monitoring with an optional sensor, and a phone page that works at home and away. See its [README](homeguard/README.md); installers are under [Releases](https://github.com/Telieou-source/household-pc-forensics/releases) |
+
+**Looking for HomeGuard?** The desktop security app that started here now lives at [Telieou-source/HomeGuard](https://github.com/Telieou-source/HomeGuard).
 
 Run the tests: `python3 -I tests/run_tests.py` (needs about 300 MB of temporary disk space).
-HomeGuard has its own: `node homeguard/tests/run.js`.
 
 ## Requirements
 - Python 3.8+
