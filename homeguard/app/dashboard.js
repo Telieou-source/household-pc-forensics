@@ -47,14 +47,16 @@
     const p = empty(id, list.length ? null : 'No connections seen yet.'); const max = Math.max(1, ...list.map((x) => x.total));
     for (const x of list) { const r = el(p, 'div', null, 'row'); el(r, 'div', x.name, 'n').title = x.exe || x.remote || x.name; el(r, 'div', String(x.total), 'num'); const t = el(r, 'div', null, 't'); el(t, 'i').style.width = `${(x.total / max) * 100}%`; const s = el(r, 'div', sub(x), 's'); s.title = s.textContent; }
   }
+  let alertKey = '';
   function alerts() {
+    const key = JSON.stringify([data.alerts, data.alertTotal]); if (key === alertKey) return; alertKey = key; // leave buttons alone while nothing changed
     const p = empty('alerts', data.alerts.length ? null : 'No alerts since monitoring started.');
-    for (const a of data.alerts) { const d = el(p, 'div', null, 'al'); el(d, 'div', `${sev[a.severity]} · ${clock(a.last)}${a.count > 1 ? ` · seen ${a.count} times` : ''}`, `sev ${a.severity}`); el(d, 'b', a.title); el(d, 'p', a.detail, 'mut'); }
+    for (const a of data.alerts) { const d = el(p, 'div', null, 'al'); el(d, 'div', `${sev[a.severity]} · ${clock(a.last)}${a.count > 1 ? ` · seen ${a.count} times` : ''}`, `sev ${a.severity}`); el(d, 'b', a.title); el(d, 'p', a.detail, 'mut'); window.hgAskButtons(d, a); }
     if (data.alertTotal > data.alerts.length) el(p, 'p', `${data.alertTotal - data.alerts.length} more not shown.`, 'mut');
   }
   function live() {
     const q = $('filter').value.trim().toLowerCase(); const all = data.live.filter((c) => !q || [c.process, c.remote, c.host, c.port, c.exe].some((v) => String(v ?? '').toLowerCase().includes(q)));
-    table('live', ['Program', 'Connected to', 'Port', 'Where', 'Open for'], all.map((c) => [{ t: c.process || 'Not visible', title: c.exe || '' }, { t: c.host ? `${c.host} (${c.remote})` : c.remote }, c.port, c.scope === 'internet' ? 'Internet' : 'Home network', c.trying ? 'Trying to connect' : ago(c.first)]), q ? 'No connection matches the filter.' : 'No connections right now.');
+    table('live', ['Program', 'Connected to', 'Port', 'Where', 'Open for'], all.map((c) => [{ t: c.process || 'Not visible', title: c.exe || '' }, { t: `${c.incoming ? 'From ' : ''}${c.host ? `${c.host} (${c.remote})` : c.remote}` }, c.port, c.scope === 'internet' ? 'Internet' : 'Home network', c.trying ? 'Trying to connect' : ago(c.first)]), q ? 'No connection matches the filter.' : 'No connections right now.');
     if (data.now.conns > data.live.length) el($('live'), 'p', `Newest ${data.live.length} of ${data.now.conns} connections.`, 'mut');
   }
   function draw() {
@@ -70,6 +72,7 @@
   async function refresh() { if ($('dashboard').hidden || document.hidden) return; try { data = await call('monitor_read'); draw(); } catch (e) { if (e.message !== wasError) say(e.message); wasError = e.message; } }
   $('pause').onclick = async () => { await call(data && data.running ? 'monitor_stop' : 'monitor_start'); refresh(); };
   $('clear').onclick = async () => { await call('monitor_clear'); refresh(); };
+  $('copyAll').onclick = () => window.hgAsk(data ? data.alerts : [], false); $('askAll').onclick = () => window.hgAsk(data ? data.alerts : [], true);
   $('range').onchange = draw; $('filter').oninput = () => data && live(); window.addEventListener('resize', draw);
   document.addEventListener('visibilitychange', refresh); window.refreshDashboard = refresh;
   call('monitor_start').then(refresh, (e) => say(e.message)); setInterval(refresh, 2500);

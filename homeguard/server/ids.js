@@ -130,9 +130,12 @@ detect:
 `;
 }
 
+// Some rules rank high only for offices ("corporate privacy", such as Steam being used) while their authors mark them informational.
+const informational = (a) => [].concat((a.metadata && a.metadata.signature_severity) || []).some((x) => /^informational$/i.test(x));
+
 // Turns Suricata's events into what the page shows.
 class Events {
-  constructor(onName = () => {}, { names = true, isHome = isLan } = {}) { this.onName = onName; this.keepNames = names; this.isHome = isHome; this.devices = new Map(); this.sigs = new Map(); this.names = []; this.total = 0; this.seen = { dns: 0, tls: 0, http: 0 }; }
+  constructor(onName = () => {}, { names = true, isHome = isLan, now = Date.now } = {}) { this.now = now; this.onName = onName; this.keepNames = names; this.isHome = isHome; this.devices = new Map(); this.sigs = new Map(); this.names = []; this.total = 0; this.seen = { dns: 0, tls: 0, http: 0 }; }
   name(t, kind, name, ip, src) {
     if (!name || !this.keepNames) return; name = String(name).slice(0, 255);
     const last = this.names.find((x) => x.name === name && x.kind === kind); if (last) { last.count++; last.t = t; this.names.splice(this.names.indexOf(last), 1); this.names.unshift(last); return; }
@@ -140,10 +143,10 @@ class Events {
   }
   line(l) {
     let e; try { e = JSON.parse(l); } catch { return; }
-    const t = Date.parse(String(e.timestamp || '').replace(/([+-]\d\d)(\d\d)$/, '$1:$2')) || Date.now();
+    const t = this.now(); // events are read within seconds; Suricata on Windows can write the wrong UTC offset
     if (e.event_type === 'alert' && e.alert) {
       const a = e.alert; this.total++; const key = `${a.gid || 1}:${a.signature_id}`; let s = this.sigs.get(key);
-      if (!s) { s = { sid: a.signature_id, title: String(a.signature || 'Unnamed rule').slice(0, 300), category: a.category || '', severity: a.signature_id === 9000001 ? 'info' : SEV[a.severity] || 'info', first: t, count: 0 }; this.sigs.set(key, s); if (this.sigs.size > 1000) this.sigs.delete(this.sigs.keys().next().value); }
+      if (!s) { s = { sid: a.signature_id, title: String(a.signature || 'Unnamed rule').slice(0, 300), category: a.category || '', severity: a.signature_id === 9000001 || informational(a) ? 'info' : SEV[a.severity] || 'info', first: t, count: 0 }; this.sigs.set(key, s); if (this.sigs.size > 1000) this.sigs.delete(this.sigs.keys().next().value); }
       const ep = (ip, p) => (p ? (String(ip).includes(':') ? `[${ip}]:${p}` : `${ip}:${p}`) : ip || 'unknown');
       const near = (e.tls && e.tls.sni) || (e.http && e.http.hostname) || (e.dns && ((e.dns.query && e.dns.query[0] && e.dns.query[0].rrname) || (e.dns.queries && e.dns.queries[0] && e.dns.queries[0].rrname) || e.dns.rrname)) || null;
       Object.assign(s, { last: t, from: ep(e.src_ip, e.src_port), to: ep(e.dest_ip, e.dest_port), proto: e.app_proto && e.app_proto !== 'failed' ? e.app_proto : e.proto, name: near || s.name || null }); s.count++;

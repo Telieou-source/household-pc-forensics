@@ -9,7 +9,7 @@ device in the house with a small sensor. Windows, macOS and Linux.
 *All screenshots show simulated data.*
 
 **Contents:** [Quick start](#quick-start) · [What it does](#what-it-does) · [Intrusion detection](#intrusion-detection) ·
-[Whole-home monitoring](#whole-home-monitoring) · [Claude](#claude-optional) · [Privacy](#privacy) · [Limits](#limits) ·
+[Whole-home monitoring](#whole-home-monitoring) · [Phones](#phones-iphone-ipad-android) · [Claude](#claude-optional) · [Privacy](#privacy) · [Limits](#limits) ·
 [Troubleshooting](#troubleshooting) · [Build](#build-from-source) · [Status](#status)
 
 ## Quick start
@@ -39,6 +39,8 @@ Then open HomeGuard and:
   and connections. Findings say whether they were observed or need your judgement, and anything that could not be checked is listed.
 - **Live dashboard:** traffic, busiest programs, top destinations and ports, live connections, open ports, and alerts for unsigned
   programs online, unusual ports, new open ports, possible scans and regular check-ins.
+- **Copy or ask an AI about alerts:** every alert has **Copy** and **Ask AI**. You see the exact text first, with home addresses, device
+  names and computer names hidden, and paste it into Claude or any other AI yourself. The app sends nothing.
 - **What changed:** save a state you are happy with and see later what is new.
 - **Fixes (Windows only):** a fixed list, such as turning on the firewall or stopping a startup program. Each opens a Windows box with
   the exact change, and No is the default. Startup, scheduled-task and IP-block changes can be undone.
@@ -93,13 +95,60 @@ it a copy of everything:
 2. If the router has built-in Wi-Fi, turn that off and use a separate access point, or wireless devices will be missed.
 3. On the sensor:
    ```
-   sudo apt install ./homeguard-sensor-0.5.0-all.deb
+   sudo apt install ./homeguard-sensor-0.9.0-all.deb
    sudo homeguard-sensor setup     # choose the mirror port, get the pairing code
    sudo homeguard-sensor status    # does it see more than one device?
    ```
 4. Paste the code into HomeGuard under **Home network**.
 
 The sensor service runs without root and refreshes its rules weekly. **Monitor only a network you run, and tell the people who use it.**
+
+## Phones (iPhone, iPad, Android)
+
+See your home network from a phone. On the computer, open **Home network > See it on your phone** and press **Add a phone**. Scan the square
+code with the phone's camera and tap the link. The phone adds itself and shows devices, alerts, traffic and linked computers. It cannot
+change anything.
+
+**Keep it as an app.** The phone shows the steps after it is added.
+
+- **iPhone, iPad:** Share > **Add to Home Screen**. The icon adds itself the first time you open it.
+- **Android:** install the HomeGuard certificate once (the page has the button and the steps), then tap **Install HomeGuard**. Without the
+  certificate, **Add to Home screen** gives an icon that opens in a Chrome tab.
+
+Good to know:
+
+- Off until you turn it on, and answers only addresses inside your home, plus your own Tailscale network if you allow it. Each phone has its own key, which you can remove.
+- Works while the computer is on with HomeGuard open. Nothing goes through a cloud service unless you allow access from away. There are no
+  push notifications. When you install the Android app, Chrome asks Google to build it, which sends Google the app's name,
+  icon and home address, but no key and none of your data.
+- The first time, the browser warns that the connection is not private, because the computer makes its own certificate. Continue only for
+  the exact address shown in HomeGuard. The traffic is still encrypted.
+- The certificate is limited to home network addresses and, if used, this computer's Tailscale address, and the key that made it is never saved, so it cannot be used to imitate other
+  sites. HomeGuard shows its fingerprint to compare. To undo it, remove the certificate in the phone's settings.
+- If the router gives the computer another address, the icon stops working. Reserve the address in the router, or scan a new code.
+
+### Away from home
+
+HomeGuard has a private link built in, made with [Tailscale](https://tailscale.com)'s open-source library. The phone then works anywhere,
+without opening a port on your router and without installing anything else on the computer.
+
+1. In HomeGuard, open **See it on your phone > Away from home** and press **Turn on access from away**. Your browser opens Tailscale's
+   sign-in page. Sign in or make a free account.
+2. Get the Tailscale app on the phone (HomeGuard shows a square code for it) and sign in with the same account. Phones only let a real app
+   make a private link, so this part cannot be built in.
+3. Press **Add a phone** and scan the HomeGuard square, even if the phone was added before. The address is new, and so is the certificate.
+
+Good to know:
+
+- Off by default. The link passes on the phone page and nothing else on your computer, and each phone still needs its own key.
+- Anyone you share your Tailscale network with can reach the page but sees nothing without a code.
+- The computer must be on and awake, with HomeGuard open. Tailscale asks for a new sign-in from time to time, normally every 180 days.
+- Tailscale is a separate company with its own account, terms and privacy policy. It sees your devices' names and addresses, not the
+  page. The link's activity logs are turned off. **Sign out** removes this computer from your network there.
+- If the Tailscale app is already connected on the computer, HomeGuard uses that instead.
+- **Never forward HomeGuard's port on your router.**
+
+HomeGuard is not made or endorsed by Tailscale. To build the link from source: install [Go](https://go.dev) and run `npm run link`.
 
 ## Claude (optional)
 
@@ -112,6 +161,7 @@ for a fix, but only your click on the computer makes it happen.
 - No account, no telemetry. The app goes to the internet only when you press **Get rules** (rules.emergingthreats.net) or
   **Test detection** (one made-up DNS lookup). The sensor downloads rules by itself.
 - Inside your home it looks for devices only when you ask, or regularly on the one network you mark as home.
+- The phone page is for phones you add yourself, and shows them the same alerts as the Dashboard.
 - Linked computers and sensors send alerts, program names and totals, not lists of visited sites. An alert can name a site.
 - Live history stays in memory. The saved state, device list, links and fix log stay in your user profile. Suricata's log is deleted
   when detection stops or the next time the app opens.
@@ -133,6 +183,8 @@ for a fix, but only your click on the computer makes it happen.
 | "Did not allow packet capture" on Windows | Reinstall Npcap without the "administrators only" option |
 | A linked computer does not answer | Open HomeGuard there, check that sharing is on, and allow it on private networks in the firewall |
 | A link stopped working | The other computer's address may have changed. Reserve it in the router and link again |
+| The phone cannot open the page away from home | Check that Tailscale is connected on the phone and that HomeGuard says **Away from home: on** |
+| The phone cannot open the page | Use the home Wi-Fi, not mobile data or a guest network, and allow HomeGuard on private networks in the firewall |
 | The sensor sees only one device | Check the switch's mirror setting, and that Wi-Fi goes through the switch |
 | The sensor is not running | `journalctl -u homeguard-sensor` |
 
@@ -159,17 +211,21 @@ sh sensor/build-deb.sh     # sensor package (needs dpkg-deb)
 
 ## Status
 
-Version 0.5.0, early software. Reports are welcome in [Issues](https://github.com/Telieou-source/household-pc-forensics/issues).
+Version 0.9.0, early software. Reports are welcome in [Issues](https://github.com/Telieou-source/household-pc-forensics/issues).
 
 | Part | Tried on |
 |---|---|
 | Security check and dashboard | Windows; Linux in a test machine |
 | Intrusion detection | Linux with Suricata 7.0.3; not yet confirmed on Windows |
 | Home network, linking, sensor | A simulated network on Linux; not yet on a real switch or Raspberry Pi |
+| Phone page | Simulated phone sizes in a browser; not yet on a real iPhone or Android phone |
+| Link away from home | Linux, over a real encrypted link to a stand-in server; not yet on Windows or with a real Tailscale account |
 | macOS version | Builds, not yet run on a Mac |
 
 ## Credits
 
-MIT license (see the repository). Uses [Electron](https://www.electronjs.org). Device makers come from
+MIT license (see the repository). Uses [Electron](https://www.electronjs.org) and
+[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT). The private link uses
+[Tailscale](https://github.com/tailscale/tailscale) (BSD-3-Clause) and its dependencies, listed in `link/LICENSES.txt`. Device makers come from
 [oui-data](https://github.com/silverwind/oui-data) (BSD-2-Clause) and the IEEE list. Suricata, Npcap and the Emerging Threats rules are
 separate downloads under their own licenses.

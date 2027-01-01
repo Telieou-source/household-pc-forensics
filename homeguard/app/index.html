@@ -18,7 +18,7 @@
     <div class="grid two">
       <div class="panel"><div class="ph"><h2>Network traffic</h2><div class="legend"><span><i class="k down"></i>Download</span><span><i class="k up"></i>Upload</span></div></div>
         <div id="chart"></div><details class="plain"><summary>Show as a table</summary><div class="scroll" id="chartTable"></div></details></div>
-      <div class="panel"><div class="ph"><h2>Alerts</h2><button id="clear" class="small">Clear monitor</button></div><div id="alerts"></div></div>
+      <div class="panel"><div class="ph"><h2>Alerts</h2><span class="acts"><button id="copyAll" class="small">Copy all</button><button id="askAll" class="small">Ask AI</button><button id="clear" class="small">Clear monitor</button></span></div><div id="alerts"></div></div>
     </div>
     <div class="grid three">
       <div class="panel"><h2>Most active programs</h2><p class="mut">New connections since monitoring started</p><div id="programs"></div></div>
@@ -39,6 +39,7 @@
         <form id="linkForm" class="bar"><input id="linkCode" autocomplete="off" spellcheck="false" placeholder="Paste a pairing code" aria-label="Pairing code"><button>Link</button></form></div>
       <div class="panel"><h2>Share this computer</h2><div id="homeShare"></div></div>
     </div>
+    <div class="panel"><h2>See it on your phone</h2><div id="homePhone"></div></div>
     <div class="panel"><details class="plain"><summary>How to watch every device, including phones and TVs</summary>
       <p>Your router sends each device only its own traffic, so one computer cannot see the others. A sensor can, if it gets a copy of everything:</p>
       <ol class="steps"><li>Get a managed switch with port mirroring (also called SPAN) and a small always-on Linux computer, such as a Raspberry Pi 4 or 5 with 4 GB or more.</li>
@@ -51,10 +52,14 @@
     <div class="bar"><span id="idsState" role="status"></span><span class="sp"></span><label id="idsNetBox">Network <select id="idsNet"></select></label><button id="idsTest">Test detection</button><button id="idsRules">Get rules</button><button id="idsGo" class="main">Start detection</button></div>
     <div id="idsMsg" class="note" hidden></div>
     <div id="idsSetup" class="panel" hidden></div>
-    <div class="panel"><div class="ph"><h2>Alerts</h2><button id="idsClear" class="small">Clear</button></div><div class="scroll tall" id="idsAlerts"></div></div>
+    <div class="panel"><div class="ph"><h2>Alerts</h2><span class="acts"><button id="idsCopy" class="small">Copy all</button><button id="idsAsk" class="small">Ask AI</button><button id="idsClear" class="small">Clear</button></span></div><div class="scroll tall" id="idsAlerts"></div></div>
     <div class="panel"><h2>Names seen on the network</h2><p class="mut">Sites and services looked up (DNS) or contacted (TLS, HTTP), newest first.</p><div class="scroll tall" id="idsNames"></div></div>
     <p class="mut">Detection by <b>Suricata</b> with the free Emerging Threats Open rules. It compares this computer's traffic with known attack patterns while HomeGuard is open. It warns but does not block, and it cannot read inside encrypted traffic. An alert is a reason to look, not proof of an attack. Its log is deleted when detection stops, or the next time HomeGuard opens.</p>
   </section>
   <section id="findings" class="narrow" hidden></section><section id="changes" class="narrow" hidden></section><section id="details" class="narrow" hidden></section><section id="fixes" class="narrow" hidden></section></main>
 <div id="tip" hidden></div>
-<script src="renderer.js"></script><script src="dashboard.js"></script><script src="ids.js"></script><script src="home.js"></script></body></html>
+<dialog id="ask" aria-labelledby="askTitle"><h2 id="askTitle"></h2><p id="askWhy" class="mut"></p>
+  <textarea id="askText" readonly rows="16" aria-label="Text to copy"></textarea>
+  <label class="chk"><input type="checkbox" id="askHide" checked> Hide home addresses, device names and computer names</label>
+  <div class="bar"><span id="askDone" role="status"></span><span class="sp"></span><button id="askClose">Close</button><button id="askCopy">Copy</button><button id="askOpen" class="main">Copy and open Claude</button></div></dialog>
+<script src="renderer.js"></script><script src="share-text.js"></script><script src="ask.js"></script><script src="dashboard.js"></script><script src="ids.js"></script><script src="qrcode.js"></script><script src="home.js"></script></body></html>

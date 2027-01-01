@@ -9,6 +9,9 @@ server/monitor*
 server/ids.js
 server/home.js
 server/link.js
+server/phone.js
 server/makers*
 sensor/
 docs/
+link/
+server/away.js

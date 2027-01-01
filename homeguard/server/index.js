@@ -203,7 +203,7 @@ function serve(core, input, output) {
     try { m = JSON.parse(line); } catch { return send({ id: null, error: { code: -32700, message: 'Parse error' } }); }
     if (!m || m.id === undefined || !m.method) return; // notification or response
     const p = m.params || {};
-    if (m.method === 'initialize') return send({ id: m.id, result: { protocolVersion: VERSIONS.includes(p.protocolVersion) ? p.protocolVersion : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'homeguard', version: '0.5.0' }, instructions: 'Start with security_check. Explain findings in plain language, separate [E] from [I], and always mention what was not checked. Fixes need the person\'s own click on the PC.' } });
+    if (m.method === 'initialize') return send({ id: m.id, result: { protocolVersion: VERSIONS.includes(p.protocolVersion) ? p.protocolVersion : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'homeguard', version: '0.9.0' }, instructions: 'Start with security_check. Explain findings in plain language, separate [E] from [I], and always mention what was not checked. Fixes need the person\'s own click on the PC.' } });
     if (m.method === 'ping') return send({ id: m.id, result: {} });
     if (m.method === 'tools/list') return send({ id: m.id, result: { tools: core.tools } });
     if (m.method === 'tools/call') {

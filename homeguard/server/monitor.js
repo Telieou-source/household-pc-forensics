@@ -38,12 +38,16 @@ class Monitor {
     this.prev = { t, rx: s.rx, tx: s.tx };
 
     const now = new Map(); const listening = new Map();
+    for (const c of s.conns) if (c.listen && !loop(c.localAddress)) listening.set(`${c.process}|${c.localPort}`, c);
+    const openPorts = new Set([...listening.values()].map((c) => c.localPort));
     for (const c of s.conns) {
-      if (c.listen) { if (!loop(c.localAddress)) listening.set(`${c.process}|${c.localPort}`, c); continue; }
+      if (c.listen) continue;
       if (!c.remote || loop(c.remote) || !c.remotePort) continue;
       const key = `${c.process}|${c.localPort}|${c.remote}|${c.remotePort}`; const old = this.active.get(key);
-      now.set(key, { ...c, scope: R.isPublicIp(c.remote) ? 'internet' : 'local', first: old ? old.first : t });
-      if (!old) this.opened(c, t);
+      // A connection on a port this computer has open was started by the other side. The listener may close first, so the answer is kept.
+      const incoming = old ? old.incoming : !c.trying && openPorts.has(c.localPort);
+      now.set(key, { ...c, incoming, scope: R.isPublicIp(c.remote) ? 'internet' : 'local', first: old ? old.first : t });
+      if (!old) { if (incoming) this.accepted(c, t); else this.opened(c, t); }
     }
     this.active = now;
     if (this.listen) for (const [k, c] of listening) {
@@ -54,6 +58,11 @@ class Monitor {
     this.listen = new Set([...(this.listen || []), ...listening.keys()]); this.openNow = [...listening.values()];
     this.scans(t);
     this.series.push({ t, down, up, conns: now.size }); if (this.series.length > KEEP) this.series.shift();
+  }
+  // Incoming: the remote port is a random number and the program did not choose the address, so neither is counted or checked for scans.
+  accepted(c, t) {
+    const q = R.isPublicIp(c.remote) && this.suspicion(c); const who = c.process || 'Unknown program';
+    if (q) this.alert(`in|${who}|${c.exe}`, t, q.severity, `Check program reached from the internet: ${who}`, `${c.exe} accepted a connection from ${c.remote} on port ${c.localPort}. Listed because ${q.why}.`);
   }
   opened(c, t) {
     const pub = R.isPublicIp(c.remote); const who = c.process || 'Unknown program';
@@ -83,7 +92,7 @@ class Monitor {
   }
   snapshot() {
     const live = [...this.active.values()]; const cur = new Map(); const at = (k) => cur.get(k) || 0; const inc = (k) => cur.set(k, at(k) + 1);
-    for (const c of live) { inc(`d|${c.remote}`); inc(`p|${c.process || 'Unknown program'}|${c.exe}`); inc(`o|${c.remotePort}`); }
+    for (const c of live) { if (c.incoming) continue; inc(`d|${c.remote}`); inc(`p|${c.process || 'Unknown program'}|${c.exe}`); inc(`o|${c.remotePort}`); }
     const top = (m, f) => [...m.values()].map(f).sort((x, y) => y.total - x.total).slice(0, 8);
     const order = { high: 0, medium: 1, low: 2, info: 3 }; const last = this.series[this.series.length - 1] || {};
     const alerts = [...this.alerts.values()].sort((x, y) => order[x.severity] - order[y.severity] || y.last - x.last);
@@ -93,7 +102,7 @@ class Monitor {
       programs: top(this.prog, (e) => ({ name: e.process, exe: e.exe, signer: e.signer, total: e.total, now: at(`p|${e.process}|${e.exe}`), dests: e.dests.size })),
       destinations: top(this.dest, (e) => ({ name: this.hosts.get(e.remote) || e.remote, remote: e.remote, programs: [...e.programs].slice(0, 4).join(', '), total: e.total, now: at(`d|${e.remote}`) })),
       ports: top(this.ports, (e) => ({ name: PORTS[e.port] ? `${e.port} ${PORTS[e.port]}` : String(e.port), total: e.total, now: at(`o|${e.port}`) })),
-      live: live.sort((x, y) => y.first - x.first).slice(0, 300).map((c) => ({ process: c.process, exe: c.exe, signer: c.signer, remote: c.remote, host: this.hosts.get(c.remote) || null, port: c.remotePort, scope: c.scope, first: c.first, trying: !!c.trying })),
+      live: live.sort((x, y) => y.first - x.first).slice(0, 300).map((c) => ({ process: c.process, exe: c.exe, signer: c.signer, remote: c.remote, host: this.hosts.get(c.remote) || null, port: c.incoming ? c.localPort : c.remotePort, incoming: !!c.incoming, scope: c.scope, first: c.first, trying: !!c.trying })),
       open: this.openNow.map((c) => ({ process: c.process, exe: c.exe, port: c.localPort, address: c.localAddress })).sort((x, y) => x.port - y.port),
       alerts: alerts.slice(0, 100), alertTotal: alerts.length,
     };
