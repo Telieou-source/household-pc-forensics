@@ -1,0 +1,8 @@
+tests/
+app/
+node_modules/
+dist/
+package.json
+package-lock.json
+*.mcpb
+server/monitor*
