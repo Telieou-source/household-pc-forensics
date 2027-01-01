@@ -16,3 +16,4 @@ docs/
 link/
 server/away.js
 server/tune.js
+build/

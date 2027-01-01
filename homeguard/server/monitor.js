@@ -24,7 +24,7 @@ class Monitor {
     const a = this.alerts.get(key);
     if (a) { a.count++; a.last = t; return; }
     this.alerts.set(key, { id: ++this.seq, severity, title, detail, first: t, last: t, count: 1, tune: { kind: 'own', rule: key, device: 'self', deviceName: 'this computer', site: null, ...(group || {}) } });
-    if (this.alerts.size > 500) this.alerts.delete(this.alerts.keys().next().value);
+    if (this.alerts.size > 500) this.alerts.delete(R.leastOf(this.alerts)[0]);
   }
   bump(map, key, t, make) {
     let e = map.get(key); if (!e) { e = { total: 0, first: t, ...make() }; map.set(key, e); if (map.size > 5000) map.delete(map.keys().next().value); }

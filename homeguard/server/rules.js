@@ -171,4 +171,7 @@ function diff(before, after) {
   return { changes, notCompared };
 }
 
-module.exports = { analyse, facts, diff, isPublicIp, isRogueDns, suspicion };
+// A full list makes room by dropping its least serious entry, the oldest of those, so a flood of small alerts cannot push out a big one.
+function leastOf(map) { const o = { high: 0, medium: 1, low: 2, info: 3 }; let least = null; for (const e of map) if (!least || o[e[1].severity] > o[least[1].severity]) least = e; return least; }
+
+module.exports = { leastOf, analyse, facts, diff, isPublicIp, isRogueDns, suspicion };

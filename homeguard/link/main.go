@@ -1,11 +1,13 @@
 // homeguard-link joins the person's own Tailscale network as one device and passes connections on to the HomeGuard phone page on this
 // computer. It opens nothing on the router and forwards one port only. Encryption of the page itself stays between phone and HomeGuard.
-// It reports its state as one JSON line on stdout, takes "logout" on stdin, and stops when HomeGuard stops (stdin closes).
+// The first line on stdin is the key to the saved state (see store.go). After that it reports its state as one JSON line on stdout, takes
+// "logout" on stdin, and stops when HomeGuard stops (stdin closes).
 package main
 
 import (
 	"bufio"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"flag"
 	"io"
@@ -14,6 +16,8 @@ import (
 	"os"
 	"sort"
 	"strconv"
+	"strings"
+	"sync/atomic"
 	"time"
 
 	"tailscale.com/envknob"
@@ -58,8 +62,15 @@ func main() {
 	if err := os.MkdirAll(*dir, 0o700); err != nil {
 		fail(err)
 	}
+	in := bufio.NewScanner(os.Stdin)
+	in.Scan()
+	key, _ := base64.StdEncoding.DecodeString(strings.TrimSpace(in.Text()))
+	store, err := openStore(*dir, key)
+	if err != nil {
+		fail(err)
+	}
 	quiet := func(string, ...any) {}
-	s := &tsnet.Server{Dir: *dir, Hostname: *name, ControlURL: *control, Logf: quiet, UserLogf: quiet}
+	s := &tsnet.Server{Dir: *dir, Store: store, Hostname: *name, ControlURL: *control, Logf: quiet, UserLogf: quiet}
 	if err := s.Start(); err != nil {
 		fail(err)
 	}
@@ -68,8 +79,8 @@ func main() {
 		fail(err)
 	}
 	ctx := context.Background()
+	var closing atomic.Bool
 	go func() {
-		in := bufio.NewScanner(os.Stdin)
 		for in.Scan() {
 			if in.Text() == "logout" {
 				t, stop := context.WithTimeout(ctx, 8*time.Second)
@@ -82,6 +93,7 @@ func main() {
 				break
 			}
 		}
+		closing.Store(true)
 		s.Close()
 		os.Exit(0)
 	}()
@@ -94,6 +106,9 @@ func main() {
 		for {
 			c, err := ln.Accept()
 			if err != nil {
+				if closing.Load() {
+					return
+				}
 				fail(err)
 			}
 			select {

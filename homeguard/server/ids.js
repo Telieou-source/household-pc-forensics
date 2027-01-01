@@ -8,7 +8,7 @@ const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
 const net = require('net');
-const { isLan } = require('./link');
+const { isLan } = require('./link'); const { leastOf } = require('./rules');
 
 const WIN = process.platform === 'win32';
 const SEV = { 1: 'high', 2: 'medium', 3: 'low' };
@@ -164,7 +164,7 @@ class Events {
       // One line per rule, device and site, so each can be marked on its own. After 12 sites the rest share a line.
       const group = `${rule}|${dev.key}`; let key = `${group}|${site || ''}`; let s = this.sigs.get(key); let many = false;
       if (!s && site) { const n = this.variants.get(group) || 0; if (n >= 12) { many = true; key = `${group}|*`; s = this.sigs.get(key); } else { this.variants.set(group, n + 1); if (this.variants.size > 5000) this.variants.delete(this.variants.keys().next().value); } }
-      if (!s) { s = { rule, sid: a.signature_id, title: String(a.signature || 'Unnamed rule').slice(0, 300), category: a.category || '', about: a.signature_id === 9000001 ? '' : about(a.category), severity: a.signature_id === 9000001 || informational(a) ? 'info' : office(a) ? 'low' : SEV[a.severity] || 'info', first: t, count: 0, site: many ? null : site, device: dev.key }; this.sigs.set(key, s); if (this.sigs.size > 1000) { const [k] = this.sigs.keys(); this.sigs.delete(k); } }
+      if (!s) { s = { rule, sid: a.signature_id, title: String(a.signature || 'Unnamed rule').slice(0, 300), category: a.category || '', about: a.signature_id === 9000001 ? '' : about(a.category), severity: a.signature_id === 9000001 || informational(a) ? 'info' : office(a) ? 'low' : SEV[a.severity] || 'info', first: t, count: 0, site: many ? null : site, device: dev.key }; this.sigs.set(key, s); if (this.sigs.size > 1000) { const [k, old] = leastOf(this.sigs); this.sigs.delete(k); if (old.site) { const g = `${old.rule}|${old.device}`; const n = this.variants.get(g) - 1; if (n > 0) this.variants.set(g, n); else this.variants.delete(g); } } }
       const ep = (ip, p) => (p ? (String(ip).includes(':') ? `[${ip}]:${p}` : `${ip}:${p}`) : ip || 'unknown');
       Object.assign(s, { last: t, from: ep(e.src_ip, e.src_port), to: ep(e.dest_ip, e.dest_port), proto: e.app_proto && e.app_proto !== 'failed' ? e.app_proto : e.proto, name: site, deviceName: dev.title }); s.count++;
       if (dev.key === 'self') { s.port = dev.port; s.remote = dev.remote; s.fresh = true; }

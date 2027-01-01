@@ -96,7 +96,7 @@ it a copy of everything:
 2. If the router has built-in Wi-Fi, turn that off and use a separate access point, or wireless devices will be missed.
 3. On the sensor:
    ```
-   sudo apt install ./homeguard-sensor-0.10.0-all.deb
+   sudo apt install ./homeguard-sensor-0.10.1-all.deb
    sudo homeguard-sensor setup     # choose the mirror port, get the pairing code
    sudo homeguard-sensor status    # does it see more than one device?
    ```
@@ -116,7 +116,8 @@ rule on this device for this site, this rule on this device, or this rule everyw
 - Linked computers and sensors still send everything, so each HomeGuard decides for itself what to hide.
 
 Alerts also say in plain words what they mean and, for this computer, which program was behind the traffic when HomeGuard saw it. Very
-short connections can be missed. Workplace rules about games, chat and similar apps rank low.
+short connections can be missed. Workplace rules about games, chat and similar apps rank low. HomeGuard keeps up to 1,000 alert lines; when
+that is full, the least serious ones make room first.
 
 ## Phones (iPhone, iPad, Android)
 
@@ -159,9 +160,10 @@ Good to know:
 - Anyone you share your Tailscale network with can reach the page but sees nothing without a code.
 - The computer must be on and awake, with HomeGuard open. Tailscale asks for a new sign-in from time to time, normally every 180 days.
 - Tailscale is a separate company with its own account, terms and privacy policy. It sees your devices' names and addresses, not the
-  page. The link's activity logs are turned off. **Sign out** removes this computer from your network there.
+  page. The link's activity logs are turned off. Its saved keys are encrypted, like HomeGuard's other keys. **Sign out** removes this computer from your network there.
 - If the Tailscale app is already connected on the computer, HomeGuard uses that instead.
 - **Never forward HomeGuard's port on your router.**
+- **From 0.9.0 or 0.10.0:** the saved link keys are encrypted the first time the link starts again. You stay signed in.
 
 HomeGuard is not made or endorsed by Tailscale. To build the link from source: install [Go](https://go.dev) and run `npm run link`.
 
@@ -188,6 +190,8 @@ for a fix, but only your click on the computer makes it happen.
   connections. Encrypted content cannot be read.
 - Some checks need admin rights and are then listed as not checked.
 - An alert is a reason to look, not proof of an attack.
+- **Ask AI** hides home addresses, hardware addresses, known device names, names such as `printer.local` and account names in paths. It cannot
+  know every private word, so read the text before you paste it.
 
 ## Troubleshooting
 
@@ -200,6 +204,7 @@ for a fix, but only your click on the computer makes it happen.
 | A link stopped working | The other computer's address may have changed. Reserve it in the router and link again |
 | The phone cannot open the page away from home | Check that Tailscale is connected on the phone and that HomeGuard says **Away from home: on** |
 | The phone cannot open the page | Use the home Wi-Fi, not mobile data or a guest network, and allow HomeGuard on private networks in the firewall |
+| It worked before on a network that Windows calls public | The Windows installer limits HomeGuard's firewall rule to private networks. Set your home network to **Private** in Windows settings |
 | The sensor sees only one device | Check the switch's mirror setting, and that Wi-Fi goes through the switch |
 | The sensor is not running | `journalctl -u homeguard-sensor` |
 
@@ -213,6 +218,7 @@ cd household-pc-forensics/homeguard
 npm install
 npm start                  # run it
 npm test                   # synthetic tests; set PWSH to a PowerShell 7 path to include the Windows scripts
+npm run link               # private link for access from away (needs Go)
 npm run dist               # installers for this system, in dist/
 sh sensor/build-deb.sh     # sensor package (needs dpkg-deb)
 ```
@@ -221,20 +227,22 @@ sh sensor/build-deb.sh     # sensor package (needs dpkg-deb)
 |---|---|
 | `app/` | The window |
 | `server/` | Checks, rules, monitor, Suricata, linking, and the Claude connector |
+| `link/` | The private link for access from away (Go) |
+| `build/` | Windows installer step for the firewall |
 | `sensor/` | The network sensor |
 | `tests/` | Synthetic tests |
 
 ## Status
 
-Version 0.10.0, early software. Reports are welcome in [Issues](https://github.com/Telieou-source/household-pc-forensics/issues).
+Version 0.10.1, early software. Reports are welcome in [Issues](https://github.com/Telieou-source/household-pc-forensics/issues).
 
 | Part | Tried on |
 |---|---|
 | Security check and dashboard | Windows; Linux in a test machine |
-| Intrusion detection | Linux with Suricata 7.0.3; not yet confirmed on Windows |
+| Intrusion detection | Windows with Suricata 8.0.9; Linux with Suricata 7.0.3 |
 | Home network, linking, sensor | A simulated network on Linux; not yet on a real switch or Raspberry Pi |
 | Phone page | Simulated phone sizes in a browser; not yet on a real iPhone or Android phone |
-| Link away from home | Linux, over a real encrypted link to a stand-in server; not yet on Windows or with a real Tailscale account |
+| Link away from home | Linux, over a real encrypted link to a stand-in server; Windows up to Tailscale's sign-in page; not yet with a real Tailscale account |
 | macOS version | Builds, not yet run on a Mac |
 
 ## Credits
