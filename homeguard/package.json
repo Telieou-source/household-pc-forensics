@@ -1,7 +1,7 @@
 {
   "name": "homeguard",
   "productName": "HomeGuard",
-  "version": "0.3.0",
+  "version": "0.5.0",
   "description": "Security check for your own computer",
   "author": "Telieou-source",
   "license": "MIT",

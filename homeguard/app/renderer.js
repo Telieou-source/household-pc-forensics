@@ -11,7 +11,7 @@ let tab = 'dashboard'; let waiting = false;
 
 async function call(name, args) { const r = await window.homeguard.call(name, args); if (!r.ok) throw new Error(r.error); return r.data; }
 const say = (t) => { $('msg').textContent = t || ''; };
-function pick(t) { tab = t; for (const b of $('tabs').children) b.setAttribute('aria-selected', String(b.dataset.t === t)); for (const s of ['dashboard', 'findings', 'changes', 'details', 'fixes']) $(s).hidden = s !== t; if (t === 'dashboard' && window.refreshDashboard) window.refreshDashboard(); }
+function pick(t) { tab = t; for (const b of $('tabs').children) b.setAttribute('aria-selected', String(b.dataset.t === t)); for (const s of ['dashboard', 'home', 'ids', 'findings', 'changes', 'details', 'fixes']) $(s).hidden = s !== t; if (t === 'dashboard' && window.refreshDashboard) window.refreshDashboard(); if (t === 'ids' && window.refreshIds) window.refreshIds(); if (t === 'home' && window.refreshHome) window.refreshHome(); }
 
 async function check() {
   const b = $('check'); b.disabled = true; b.textContent = 'Checking…'; say('Checking this computer. This can take a minute or two.');
