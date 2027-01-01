@@ -142,13 +142,19 @@ function unixSource(onSample, onError) {
 }
 
 // What the app uses: start, stop, read.
-function createMonitor({ source = process.platform === 'win32' ? windowsSource : unixSource, redact = (x) => x } = {}) {
+function createMonitor({ source = process.platform === 'win32' ? windowsSource : unixSource, redact = (x) => x, extra = () => [] } = {}) {
   let m = new Monitor(); let stop = null; let error = null;
   return {
     start() { if (stop) return; error = null; m.prev = null; stop = source((s) => { error = null; m.ingest(s); }, (e, dead) => { error = e; if (dead) stop = null; }); },
     stop() { if (stop) { stop(); stop = null; } },
     clear() { m = new Monitor(); },
-    read() { return { running: !!stop, error, ...redact(m.snapshot()) }; },
+    learn(ip, name) { m.hosts.set(ip, name); if (m.hosts.size > 5000) m.hosts.delete(m.hosts.keys().next().value); },
+    own() { return redact(m.snapshot()); }, // without alerts from elsewhere
+    read() {
+      const s = m.snapshot(); const more = extra(); const o = { high: 0, medium: 1, low: 2, info: 3 };
+      if (more.length) { s.alerts = [...s.alerts, ...more].sort((x, y) => o[x.severity] - o[y.severity] || y.last - x.last).slice(0, 100); s.alertTotal += more.length; s.now.alerts += more.filter((a) => a.severity === 'high' || a.severity === 'medium').length; }
+      return { running: !!stop, error, ...redact(s) };
+    },
   };
 }
 module.exports = { Monitor, createMonitor, windowsReader, EVERY };

@@ -6,3 +6,9 @@ package.json
 package-lock.json
 *.mcpb
 server/monitor*
+server/ids.js
+server/home.js
+server/link.js
+server/makers*
+sensor/
+docs/

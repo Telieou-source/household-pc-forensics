@@ -42,6 +42,7 @@
     const t = el(p, 'table'); const h = el(el(t, 'thead'), 'tr'); for (const x of heads) el(h, 'th', x); const b = el(t, 'tbody');
     for (const r of rows) { const tr = el(b, 'tr'); for (const x of r) { const td = el(tr, 'td', x == null || x === '' ? '—' : typeof x === 'object' ? x.t : String(x)); if (x && x.title) td.title = x.title; } }
   }
+  window.hgTable = table; window.hgClock = clock; window.hgKeep = keep; window.hgRate = rate;
   function bars(id, list, sub) {
     const p = empty(id, list.length ? null : 'No connections seen yet.'); const max = Math.max(1, ...list.map((x) => x.total));
     for (const x of list) { const r = el(p, 'div', null, 'row'); el(r, 'div', x.name, 'n').title = x.exe || x.remote || x.name; el(r, 'div', String(x.total), 'num'); const t = el(r, 'div', null, 't'); el(t, 'i').style.width = `${(x.total / max) * 100}%`; const s = el(r, 'div', sub(x), 's'); s.title = s.textContent; }
